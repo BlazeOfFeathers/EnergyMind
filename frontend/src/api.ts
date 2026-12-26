@@ -1,4 +1,4 @@
-import type { Collection, Config, Hass, Live, Settings } from "./types";
+import type { Collection, Config, Hass, Live, Me, Settings } from "./types";
 
 const send = <T = Config>(hass: Hass, type: string, data: Record<string, any> = {}) =>
   hass.connection.sendMessagePromise<T>({ type, ...data });
@@ -12,7 +12,10 @@ export const deleteItem = (hass: Hass, collection: Collection, item_id: string) 
 export const reorder = (hass: Hass, collection: Collection, order: string[]) =>
   send(hass, "energymind/items/reorder", { collection, order });
 export const setPeak = (hass: Hass, month: string, w: number | null) => send(hass, "energymind/peaks/set", { month, w });
-export const testNotification = (hass: Hass) => send<{ sent: number }>(hass, "energymind/notify/test");
+/** The signed-in user's own notifications. */
+export const getMe = (hass: Hass) => send<Me>(hass, "energymind/me");
+export const saveMe = (hass: Hass, changes: Partial<Omit<Me, "targets">>) => send<Me>(hass, "energymind/me/save", { ...changes, language: hass.language });
+export const testNotification = (hass: Hass) => send<{ sent: number }>(hass, "energymind/me/test");
 export const subscribeLive = (hass: Hass, cb: (live: Live) => void) =>
   hass.connection.subscribeMessage<Live>(cb, { type: "energymind/subscribe" });
 

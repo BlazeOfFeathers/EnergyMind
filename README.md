@@ -64,16 +64,15 @@ Vaste vergoedingen van je leverancier zitten er niet in.
 
 ## Slimme meldingen
 
-Bij *Instellingen → Slimme meldingen* kies je welke toestellen meedoen en wie de meldingen krijgt (de Home Assistant-app op je gsm). EnergyMind geeft alleen advies en schakelt niets. Een toestel heeft een vermogenssensor nodig, zodat EnergyMind ziet of het al draait.
+Bij *Instellingen → Slimme meldingen* kiest een beheerder welke toestellen meedoen en wat een goed moment is. In het tabblad *Meldingen* stelt elke gebruiker, ook zonder beheerdersrechten, de eigen meldingen in: aan of uit, over welke toestellen, op welke gsm en tussen welke uren. Je ziet er alleen de gsm waarop je met je eigen account aangemeld bent; een beheerder kan ook andere meldingsdiensten kiezen. EnergyMind geeft alleen advies en schakelt niets. Een toestel heeft een vermogenssensor nodig, zodat EnergyMind ziet of het al draait.
 
 Het is een goed moment als:
 
 - het zonne-overschot van de laatste tien minuten minstens 80% van het vermogen van het toestel dekt (aan te passen), of een kWh hoogstens de prijs kost die je instelt;
 - starten je maandpiek niet kan verhogen;
-- het tussen 8 en 21 uur is (aan te passen);
 - het toestel vandaag nog niet draaide.
 
-Je krijgt hoogstens één melding per toestel per dag. Is er niet genoeg zon voor twee toestellen, dan krijgt het bovenste in je lijst voorrang. EnergyMind weet niet of er was of vaat klaarstaat.
+Je krijgt hoogstens één melding per toestel per dag, binnen je eigen uren (standaard 8 tot 21 uur). Is er niet genoeg zon voor twee toestellen, dan krijgt het bovenste in je lijst voorrang. EnergyMind weet niet of er was of vaat klaarstaat.
 
 Stuurt [SolarMind](https://github.com/BlazeOfFeathers/SolarMind) je boiler of laadpaal, kies dan zijn sensor voor het overschot. Anders lijkt er geen zon over te zijn terwijl die naar je boiler of auto gaat.
 

@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { deleteItem, getEnergyPrefs, reorder, saveItems, saveSettings, setPeak, testNotification } from "../api";
+import { deleteItem, getEnergyPrefs, reorder, saveItems, saveSettings, setPeak } from "../api";
 import { currencySymbol, locale, unitPrice, watts } from "../format";
 import { t } from "../i18n";
 import { fromEnergyPrefs, parentLinks, powerSibling, shortName, type Found } from "../import";
@@ -32,7 +32,6 @@ export class EmSettings extends LitElement {
   @state() private _edit: { collection: Collection; data: Record<string, any> } | null = null;
   @state() private _busy = false;
   @state() private _error = "";
-  @state() private _tested = "";
   @state() private _import: { prefs: any; found: Found; off: Set<string> } | null = null;
 
   static styles = [
@@ -286,10 +285,6 @@ export class EmSettings extends LitElement {
   private _advice() {
     const s = this.config.settings;
     const appliances = this.config.devices.filter((d) => d.power_entity && (d.advice || /dishwasher|washing-machine|tumble-dryer/.test(deviceIcon(d))));
-    const phones = Object.keys(this.hass.services?.notify ?? {}).filter((x) => !["send_message", "persistent_notification"].includes(x))
-      .sort((a, b) => Number(b.startsWith("mobile_app_")) - Number(a.startsWith("mobile_app_")) || a.localeCompare(b));
-    // One that is gone stays in the list, so it can be switched off.
-    const options = [...new Set([...phones.map((x) => `notify.${x}`), ...s.notify_services])].map((value) => ({ value, label: value.replace(/^notify\.(mobile_app_)?/, "").replace(/_/g, " ") }));
     const surplus = this._fromSolarMind("surplus");
     return html`<section class="card pad">
         <h2>${t("set.advice")}</h2>
@@ -301,7 +296,6 @@ export class EmSettings extends LitElement {
               @change=${(e: CustomEvent) => this._run(saveItems(this.hass, "devices", [{ id: d.id, advice: e.detail.checked }]))}></em-toggle></em-list-row>`)}</div>`
           : html`<div class="muted" style="font-size:14px">${t("set.advice_none")}</div>`}
         <em-form .hass=${this.hass} .data=${s} .fields=${[
-          options.length ? { key: "notify_services", kind: "multi", label: t("f.notify"), options } : { key: "_n", kind: "note", label: t("set.no_phone") },
           { key: "surplus_entity", kind: "entity", label: t("f.surplus"), helper: t("f.surplus.help"), units: POWER },
         ] as Field[]} @value-changed=${(e: CustomEvent) => this._setting(e.detail.key, e.detail.value)}></em-form>
         ${surplus && s.surplus_entity !== surplus ? html`<div><button class="outline" ?disabled=${this._busy} @click=${() => this._setting("surplus_entity", surplus)}>
@@ -310,23 +304,8 @@ export class EmSettings extends LitElement {
           { key: "advice_solar_pct", kind: "number", label: t("f.advice_solar_pct"), unit: "%", step: 5 },
           { key: "advice_price", kind: "number", label: t("f.advice_price"), helper: t("f.advice_price.help"), unit: currencySymbol(), step: 0.01 },
           { key: "advice_peak", kind: "bool", label: t("f.advice_peak") },
-          { key: "advice_from", kind: "time", label: t("f.advice_from") },
-          { key: "advice_until", kind: "time", label: t("f.advice_until") },
         ] as Field[]} @value-changed=${(e: CustomEvent) => this._setting(e.detail.key, e.detail.value)}></em-form>
-        <div><button class="outline" ?disabled=${!s.notify_services.length || this._busy} @click=${this._test}><ha-icon icon="mdi:bell-ring-outline"></ha-icon>${t("set.test")}</button></div>
-        ${this._tested ? html`<div class="muted" role="status" style="font-size:14px">${this._tested}</div>` : nothing}
       </section>`;
-  }
-
-  private async _test() {
-    this._tested = "";
-    try {
-      await this._flush(); // a phone chosen a moment ago
-      const { sent } = await testNotification(this.hass);
-      this._tested = sent ? t("set.test_ok", { n: sent }) : t("set.test_none");
-    } catch (err: any) {
-      this._tested = err?.message ?? String(err);
-    }
   }
 
   private _general() {
@@ -361,17 +340,9 @@ export class EmSettings extends LitElement {
   /** Typing a number saves once you stop, not at every key. */
   private _setting(key: string, value: any) {
     Object.assign(this._pending, key === "_min" ? { peak_min_w: Math.round((value ?? 0) * 1000) } : { [key]: value });
-    if (key === "notify_services") this._pending.notify_language = this.hass.language;
     this.config = { ...this.config, settings: { ...this.config.settings, ...this._pending } };
     window.clearTimeout(this._timer);
-    this._timer = window.setTimeout(() => this._flush(), 600);
-  }
-
-  private async _flush() {
-    window.clearTimeout(this._timer);
-    const changes = this._pending;
-    this._pending = {};
-    if (Object.keys(changes).length) await this._run(saveSettings(this.hass, changes));
+    this._timer = window.setTimeout(() => { const changes = this._pending; this._pending = {}; this._run(saveSettings(this.hass, changes)); }, 600);
   }
 
   render() {

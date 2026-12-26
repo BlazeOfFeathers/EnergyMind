@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 from custom_components.energymind import advice
 from custom_components.energymind.advice import Advisor
-from custom_components.energymind.const import DEFAULT_DEVICE, DEFAULT_SETTINGS
+from custom_components.energymind.const import DEFAULT_DEVICE, DEFAULT_PERSON, DEFAULT_SETTINGS
 from custom_components.energymind.coordinator import price_scale
 
 TZ = ZoneInfo("Europe/Brussels")
@@ -16,13 +16,18 @@ def device(key="dish", **changes):
     return {**DEFAULT_DEVICE, "id": key, "name": key, "advice": True, **changes}
 
 
-def run(advisor, devices, start=NOON, seconds=600, surplus=0.0, grid=0.0, power=None, price=None, peak=2500.0, **settings):
+def person(**changes):
+    return {**DEFAULT_PERSON, "enabled": True, "services": ["notify.phone"], **changes}
+
+
+def run(advisor, devices, start=NOON, seconds=600, surplus=0.0, grid=0.0, power=None, price=None, peak=2500.0, people=None, **settings):
     """Feed a steady situation, a sample every ten seconds, and collect what is suggested."""
     out = []
     for i in range(seconds // 10 + 1):
         now = start + i * 10
         values = {d["id"]: (power or {}).get(d["id"], 1.0) for d in devices}
-        out += advisor.update(now, datetime.fromtimestamp(now, TZ), devices, {**DEFAULT_SETTINGS, **settings}, values, surplus, grid, price, peak)
+        out += advisor.update(now, datetime.fromtimestamp(now, TZ), devices, {**DEFAULT_SETTINGS, **settings}, values, surplus, grid, price, peak,
+                              {"me": person()} if people is None else people)
     return out
 
 
@@ -93,7 +98,7 @@ def test_cheap_power_and_the_monthly_peak():
 def test_quiet_hours_and_missing_sensors():
     a = Advisor()
     assert not run(a, [device()], start=NOON + 10 * 3600, surplus=3000)
-    assert state(a) == advice.OFF_HOURS
+    assert state(a) == advice.GOOD_SUN  # the panel still shows it
     assert advice.within(datetime(2026, 1, 1, 23), "22:00", "07:00")
     assert not advice.within(datetime(2026, 1, 1, 12), "22:00", "07:00")
     assert not run(Advisor(), [device()], surplus=None)
@@ -102,3 +107,27 @@ def test_quiet_hours_and_missing_sensors():
 
 def test_price_units():
     assert [price_scale(u) for u in ("EUR/kWh", "EUR/MWh", "ct/kWh", None)] == [1, 0.001, 0.01, 1]
+
+
+def test_every_user_has_their_own_wishes():
+    both = [device("dish"), device("wash")]
+    people = {
+        "all": person(),
+        "wash": person(muted=["dish"]),
+        "off": person(enabled=False),
+        "no phone": person(services=[]),
+        "late": person(**{"from": "13:00"}),
+    }
+    a = Advisor()
+    first = run(a, both, surplus=4500, people=people)
+    assert {s.device["id"]: s.users for s in first} == {"dish": ["all"], "wash": ["all", "wash"]}
+    # An hour later only the late one still has to hear, about both.
+    later = run(a, both, start=NOON + 610, seconds=3600, surplus=4500, people=people)
+    assert {s.device["id"]: s.users for s in later} == {"dish": ["late"], "wash": ["late"]}
+    assert not run(a, both, start=NOON + 4220, surplus=4500, people=people)
+
+
+def test_a_suggestion_nobody_wants_takes_no_sun():
+    both = [device("dish"), device("wash")]
+    (s,) = run(Advisor(), both, surplus=2500, people={"me": person(muted=["dish"])})
+    assert s.device["id"] == "wash"

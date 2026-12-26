@@ -8,10 +8,11 @@ import { locale } from "./format";
 import { cardStyles, tokens } from "./styles/tokens";
 import type { Config, Hass, Live } from "./types";
 import "./components/em-overview";
+import "./components/em-notifications";
 import "./components/em-settings";
 import type { EmSettings } from "./components/em-settings";
 
-type Tab = "overview" | "settings";
+type Tab = "overview" | "notifications" | "settings";
 const REFRESH = 60_000;
 
 @customElement("energymind-panel")
@@ -183,13 +184,15 @@ export class EnergyMindPanel extends LitElement {
         <h1>EnergyMind</h1>
         ${this._save ? html`<span class="save ${this._save}" role="status"><ha-icon icon=${this._save === "saving" ? "mdi:cloud-upload-outline" : this._save === "saved" ? "mdi:check" : "mdi:alert-circle-outline"}></ha-icon>${t(`save.${this._save}`)}</span>` : nothing}
       </div>
-      ${admin ? html`<nav>${(["overview", "settings"] as Tab[]).map((x) => html`<button aria-current=${this._tab === x ? "page" : "false"} @click=${() => (this._tab = x)}>${t(`tab.${x}`)}</button>`)}</nav>` : nothing}</div>
+      ${html`<nav>${(["overview", "notifications", ...(admin ? ["settings"] : [])] as Tab[]).map((x) => html`<button aria-current=${this._tab === x ? "page" : "false"} @click=${() => (this._tab = x)}>${t(`tab.${x}`)}</button>`)}</nav>`}</div>
       <main>
         ${c && c.version !== __PANEL_VERSION__ ? html`<div class="note"><span>${t("panel.stale")}</span><button class="text" @click=${() => location.reload()}>${t("panel.reload")}</button></div>` : nothing}
         ${this._error || this._statsError ? html`<div class="note" role="alert"><span>${this._error || t("panel.no_stats", { error: this._statsError })}</span></div>` : nothing}
         ${!c ? nothing
-          : this._tab === "settings" ? html`<em-settings .hass=${this.hass} .config=${c} .live=${this._live} .noStats=${this._noStats}
+          : this._tab === "settings" && admin ? html`<em-settings .hass=${this.hass} .config=${c} .live=${this._live} .noStats=${this._noStats}
               @saving=${() => this._flash("saving")} @failed=${() => this._flash("error")} @saved=${(e: CustomEvent) => { this._flash("saved"); this._setConfig(e.detail); }}></em-settings>`
+          : this._tab === "notifications" ? html`<em-notifications .hass=${this.hass} .config=${c}
+              @saving=${() => this._flash("saving")} @failed=${() => this._flash("error")} @saved=${() => this._flash("saved")}></em-notifications>`
           : nothingLinked ? this._empty()
           : html`<em-overview .hass=${this.hass} .config=${c} .live=${this._live} .model=${this._model} @month-view=${this._monthView}></em-overview>`}
       </main>`;

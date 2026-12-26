@@ -1,4 +1,4 @@
-"""Websocket API of the EnergyMind panel. Everyone may read; only an admin may change something."""
+"""Websocket API of the EnergyMind panel. Everyone may read, and choose their own notifications; the rest is for admins."""
 
 from __future__ import annotations
 
@@ -10,7 +10,9 @@ from homeassistant.core import HomeAssistant, callback
 
 from .const import COLLECTIONS, DEFAULT_SETTINGS, DEFAULTS, DOMAIN, KINDS, VERSION
 from .coordinator import EnergyMindCoordinator
-from .notifier import async_send, test_message
+from .notifier import async_send, targets, test_message
+
+TIME = vol.Match(r"^([01]\d|2[0-3]):[0-5]\d(:\d\d)?$")
 
 
 def _coordinator(hass: HomeAssistant, connection, msg) -> EnergyMindCoordinator | None:
@@ -131,13 +133,50 @@ async def ws_peaks_set(hass: HomeAssistant, connection, msg) -> None:
         await _done(coordinator, connection, msg)
 
 
-@websocket_api.websocket_command({vol.Required("type"): "energymind/notify/test"})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_notify_test(hass: HomeAssistant, connection, msg) -> None:
+# ---- a user's own notifications: everyone, and only ever their own ----
+
+
+def _me(hass: HomeAssistant, coordinator: EnergyMindCoordinator, connection) -> dict[str, Any]:
+    return {**coordinator.store.person(connection.user.id), "targets": targets(hass, connection.user)}
+
+
+@websocket_api.websocket_command({vol.Required("type"): "energymind/me"})
+@callback
+def ws_me(hass: HomeAssistant, connection, msg) -> None:
     if coordinator := _coordinator(hass, connection, msg):
-        settings = coordinator.store.settings
-        sent = await async_send(hass, settings, test_message(hass, settings))
+        connection.send_result(msg["id"], _me(hass, coordinator, connection))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "energymind/me/save",
+        vol.Optional("enabled"): bool,
+        vol.Optional("services"): [str],
+        vol.Optional("muted"): [str],
+        vol.Optional("from"): TIME,
+        vol.Optional("until"): TIME,
+        vol.Optional("language"): vol.Any(None, str),
+    }
+)
+@websocket_api.async_response
+async def ws_me_save(hass: HomeAssistant, connection, msg) -> None:
+    if coordinator := _coordinator(hass, connection, msg):
+        chosen = coordinator.store.person(connection.user.id)["services"]
+        allowed = {x["service"] for x in targets(hass, connection.user)}
+        if any(x not in allowed and x not in chosen for x in msg.get("services", [])):
+            connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "That is not your phone")
+            return
+        changes = {k: v for k, v in msg.items() if k not in ("id", "type")}
+        await coordinator.store.async_update_person(connection.user.id, changes)
+        connection.send_result(msg["id"], _me(hass, coordinator, connection))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "energymind/me/test"})
+@websocket_api.async_response
+async def ws_me_test(hass: HomeAssistant, connection, msg) -> None:
+    if coordinator := _coordinator(hass, connection, msg):
+        person = coordinator.store.person(connection.user.id)
+        sent = await async_send(hass, connection.user.id, person, test_message(hass, person))
         connection.send_result(msg["id"], {"sent": sent})
 
 
@@ -151,6 +190,8 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         ws_items_delete,
         ws_items_reorder,
         ws_peaks_set,
-        ws_notify_test,
+        ws_me,
+        ws_me_save,
+        ws_me_test,
     ):
         websocket_api.async_register_command(hass, command)

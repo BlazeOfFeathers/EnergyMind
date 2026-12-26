@@ -7,7 +7,7 @@ import "./em-toggle";
 
 export interface Field {
   key: string;
-  kind: "text" | "number" | "bool" | "select" | "entity" | "icon" | "note" | "time" | "multi";
+  kind: "text" | "number" | "bool" | "select" | "entity" | "icon" | "note" | "time";
   label: string;
   helper?: string;
   units?: string[];
@@ -39,7 +39,6 @@ export class EmForm extends LitElement {
       .bool { display: flex; align-items: center; gap: 16px; }
       .bool > span { flex: 1; font-size: 15px; color: var(--primary-text-color); }
       .bool .help { color: var(--secondary-text-color); margin-top: 2px; }
-      .field .bool { margin-top: 10px; }
       .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; margin-top: 6px; }
       .icons button { height: 44px; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; cursor: pointer; --mdc-icon-size: 24px; }
       .icons button:hover { background: var(--em-fill); }
@@ -69,11 +68,6 @@ export class EmForm extends LitElement {
         return html`<div class="field">${f.label}<div class="icons">${f.icons!.map((i) => html`<button type="button" title=${i} aria-label=${i.replace("mdi:", "")} aria-pressed=${i === v ? "true" : "false"} @click=${() => this._emit(f.key, i)}><ha-icon .icon=${i}></ha-icon></button>`)}</div></div>`;
       case "time":
         return html`<label>${f.label}<span class="in"><input type="time" .value=${v ?? ""} @change=${(e: Event) => { if (text(e)) this._emit(f.key, text(e)); }} /></span>${help}</label>`;
-      case "multi": {
-        const on: string[] = v ?? [];
-        return html`<div class="field">${f.label}${help}${f.options!.map((o) => html`<div class="bool"><span>${o.label}</span>
-          <em-toggle .label=${o.label} .checked=${on.includes(o.value)} @change=${(e: CustomEvent) => this._emit(f.key, e.detail.checked ? [...on, o.value] : on.filter((x) => x !== o.value))}></em-toggle></div>`)}</div>`;
-      }
       case "note":
         return html`<div class="field">${f.label}</div>`;
       default:

@@ -11,6 +11,7 @@ from homeassistant.helpers.storage import Store
 
 from .const import (
     COLLECTIONS,
+    DEFAULT_PERSON,
     DEFAULT_SETTINGS,
     DEFAULTS,
     DEVICES,
@@ -44,6 +45,8 @@ class EnergyMindStore:
         self.items: dict[str, list[dict[str, Any]]] = {name: [] for name in COLLECTIONS}
         self.peak: dict[str, Any] = {}
         self.advice: dict[str, Any] = {}
+        self.people: dict[str, dict[str, Any]] = {}  # user id -> what that user chose
+        self.shared_notifications: dict[str, Any] | None = None  # from 0.4.0, to be handed to the users
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -52,16 +55,17 @@ class EnergyMindStore:
             self.items[name] = [normalize(name, item) for item in data.get(name, [])]
         self.peak = data.get("peak", {})
         self.advice = data.get("advice", {})
+        self.people = {user: {**copy.deepcopy(DEFAULT_PERSON), **x} for user, x in data.get("people", {}).items()}
+        old = data.get("settings", {})
+        self.shared_notifications = old if "people" not in data and old.get("notify_services") else None
 
     def _apply_settings(self, changes: dict[str, Any]) -> None:
         self.settings.update({k: v for k, v in changes.items() if k in DEFAULT_SETTINGS})
         if self.settings["default_range"] not in RANGES:
             self.settings["default_range"] = DEFAULT_SETTINGS["default_range"]
-        targets = self.settings["notify_services"]
-        self.settings["notify_services"] = [str(x) for x in targets] if isinstance(targets, list) else []
 
     def _data(self) -> dict[str, Any]:
-        return {"settings": self.settings, **self.items, "peak": self.peak, "advice": self.advice}
+        return {"settings": self.settings, **self.items, "peak": self.peak, "advice": self.advice, "people": self.people}
 
     async def async_save(self) -> None:
         await self._store.async_save(self._data())
@@ -71,6 +75,13 @@ class EnergyMindStore:
 
     async def async_update_settings(self, changes: dict[str, Any]) -> None:
         self._apply_settings(changes)
+        await self.async_save()
+
+    def person(self, user_id: str) -> dict[str, Any]:
+        return self.people.get(user_id) or copy.deepcopy(DEFAULT_PERSON)
+
+    async def async_update_person(self, user_id: str, changes: dict[str, Any]) -> None:
+        self.people[user_id] = {**self.person(user_id), **{k: v for k, v in changes.items() if k in DEFAULT_PERSON}}
         await self.async_save()
 
     def _index(self, collection: str, item_id: str) -> int | None:

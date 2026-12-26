@@ -119,16 +119,19 @@ class EnergyMindCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             grid_import,
             self.price_now(),
             max(float(settings["peak_min_w"] or 0), self.peak.month_w(now)),
+            self.store.people,
         )
         self.store.advice = self.advisor.to_dict()
         if self.store.advice != before:
             self.store.schedule_save()
         for suggestion in suggestions:
-            message = suggestion_message(self.hass, settings, suggestion)
-            # Not awaited: a slow phone must not hold up the measurements.
-            self.config_entry.async_create_background_task(
-                self.hass, async_send(self.hass, settings, message), "energymind_notify"
-            )
+            for user_id in suggestion.users:
+                person = self.store.person(user_id)
+                message = suggestion_message(self.hass, person, suggestion)
+                # Not awaited: a slow phone must not hold up the measurements.
+                self.config_entry.async_create_background_task(
+                    self.hass, async_send(self.hass, user_id, person, message), "energymind_notify"
+                )
 
     async def _async_update_data(self) -> dict[str, Any]:
         now = dt_util.utcnow().timestamp()

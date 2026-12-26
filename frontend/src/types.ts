@@ -3,7 +3,6 @@ export interface HassState { entity_id: string; state: string; attributes: Recor
 export interface Hass {
   language: string;
   states: Record<string, HassState>;
-  services?: Record<string, Record<string, unknown>>;
   config: { time_zone: string; currency: string };
   user?: { is_admin: boolean };
   entities?: Record<string, { device_id?: string | null; platform?: string; translation_key?: string }>;
@@ -32,10 +31,15 @@ export interface Device {
   advice: boolean; advice_power_w: number | null; advice_every_days: number | null;
 }
 export interface Settings { fuse_a: number | null; month_peak_entity: string | null; peak_min_w: number; capacity_price_kw_year: number | null; default_range: Range;
-  notify_services: string[]; notify_language: string | null; surplus_entity: string | null; advice_solar_pct: number | null; advice_price: number | null;
-  advice_peak: boolean; advice_from: string; advice_until: string;
+  surplus_entity: string | null; advice_solar_pct: number | null; advice_price: number | null;
+  advice_peak: boolean;
 }
-export type AdviceState = "running" | "done" | "no_data" | "off_hours" | "wait_peak" | "wait_sun" | "good_sun" | "good_price";
+/** What the signed-in user chose, and where they may send notifications. */
+export interface Me {
+  enabled: boolean; services: string[]; muted: string[]; from: string; until: string;
+  targets: { service: string; name: string; mine: boolean }[];
+}
+export type AdviceState = "running" | "done" | "no_data" | "wait_peak" | "wait_sun" | "good_sun" | "good_price";
 export interface Advice { state: AdviceState; need_w: number; surplus_w?: number; told: number | null }
 
 export interface Live {

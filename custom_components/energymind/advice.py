@@ -22,7 +22,6 @@ DEFAULT_POWER_W = 2000.0
 RUNNING = "running"
 DONE = "done"  # it ran recently
 NO_DATA = "no_data"
-OFF_HOURS = "off_hours"
 WAIT_PEAK = "wait_peak"
 WAIT_SUN = "wait_sun"
 GOOD_SUN = "good_sun"
@@ -36,6 +35,7 @@ class Suggestion:
     surplus_w: float
     share: float  # how much of the appliance's power the sun covers, 0 to 1
     price: float | None
+    users: list[str]  # whom to tell
 
 
 def minutes(value: Any, fallback: int) -> int:
@@ -65,15 +65,17 @@ class Advisor:
     def __init__(self) -> None:
         self._samples: deque[tuple[float, float, float]] = deque()  # time, surplus, import
         self.last_run: dict[str, float] = {}
-        self.suggested: dict[str, float] = {}
+        self.suggested: dict[str, float] = {}  # when anyone was last told, per appliance
+        self.told: dict[str, dict[str, float]] = {}  # the same per user
         self.status: dict[str, dict[str, Any]] = {}
 
     def restore(self, data: dict[str, Any] | None) -> None:
         self.last_run = dict((data or {}).get("last_run") or {})
         self.suggested = dict((data or {}).get("suggested") or {})
+        self.told = {k: dict(v) for k, v in ((data or {}).get("told") or {}).items()}
 
     def to_dict(self) -> dict[str, Any]:
-        return {"last_run": self.last_run, "suggested": self.suggested}
+        return {"last_run": self.last_run, "suggested": self.suggested, "told": self.told}
 
     def _averages(self, now: float, surplus_w: float | None, import_w: float | None) -> tuple[float, float] | None:
         """Surplus and import over the last ten minutes; None until that much was measured."""
@@ -89,6 +91,15 @@ class Advisor:
         n = len(self._samples)
         return sum(s[1] for s in self._samples) / n, sum(s[2] for s in self._samples) / n
 
+    def _wants(self, user: str, wishes: dict[str, Any], key: str, local: datetime) -> bool:
+        """Whether this user wants to hear about the appliance now; once a day is enough."""
+        if not wishes.get("enabled") or not wishes.get("services") or key in (wishes.get("muted") or []):
+            return False
+        if not within(local, wishes.get("from"), wishes.get("until")):
+            return False
+        told = self.told.get(user, {}).get(key)
+        return told is None or datetime.fromtimestamp(told, local.tzinfo).date() != local.date()
+
     def update(
         self,
         now: float,
@@ -100,13 +111,17 @@ class Advisor:
         import_w: float | None,
         price: float | None,
         peak_w: float,
+        people: dict[str, dict[str, Any]],
     ) -> list[Suggestion]:
-        """Work out the state of every appliance and return the ones to tell about now."""
+        """Work out the state of every appliance and return whom to tell about which one now."""
         averages = self._averages(now, surplus_w, import_w)
         chosen = [d for d in devices if d.get("advice")]
         ids = {d["id"] for d in chosen}
         self.last_run = {k: v for k, v in self.last_run.items() if k in ids}
         self.suggested = {k: v for k, v in self.suggested.items() if k in ids}
+        self.told = {
+            user: {k: v for k, v in told.items() if k in ids} for user, told in self.told.items() if user in people
+        }
         self.status = {}
         out: list[Suggestion] = []
 
@@ -126,7 +141,7 @@ class Advisor:
         for device in chosen:
             key, need = device["id"], needs[device["id"]]
             ran, told = self.last_run.get(key), self.suggested.get(key)
-            state: dict[str, Any] = {"state": NO_DATA, "need_w": need, "told": told}
+            state: dict[str, Any] = {"state": NO_DATA, "need_w": need}
             self.status[key] = state
             pending = told is not None and now - told < RESERVE_S and (ran or 0) < told
             days = max(1, int(number(device.get("advice_every_days"), 1)))
@@ -141,9 +156,6 @@ class Advisor:
             free = max(0.0, averages[0] - (reserved - need if pending else reserved))
             share = min(1.0, free / need)
             state["surplus_w"] = round(free)
-            if not within(local, settings.get("advice_from"), settings.get("advice_until")):
-                state["state"] = OFF_HOURS
-                continue
             limit = number(settings.get("advice_price"), float("-inf"))
             sunny = share >= max(1.0, number(settings.get("advice_solar_pct"), 80)) / 100
             cheap = price is not None and price <= limit
@@ -156,9 +168,13 @@ class Advisor:
                 state["state"] = WAIT_PEAK
                 continue
             state["state"] = GOOD_SUN if sunny else GOOD_PRICE
-            if told is not None and datetime.fromtimestamp(told, local.tzinfo).date() == today:
-                continue  # once a day is enough
-            self.suggested[key] = state["told"] = now
-            reserved += need
-            out.append(Suggestion(device, state["state"], free, share, price))
+            users = [user for user, wishes in people.items() if self._wants(user, wishes, key, local)]
+            if not users:
+                continue
+            for user in users:
+                self.told.setdefault(user, {})[key] = now
+            self.suggested[key] = now
+            if not pending:
+                reserved += need
+            out.append(Suggestion(device, state["state"], free, share, price, users))
         return out

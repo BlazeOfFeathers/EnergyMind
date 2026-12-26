@@ -15,6 +15,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN, PLATFORMS, STORAGE_KEY, STORAGE_VERSION, VERSION
 from .coordinator import EnergyMindCoordinator
+from .notifier import async_hand_over
 from .store import EnergyMindStore
 from .websocket_api import async_register_websocket_commands
 
@@ -35,6 +36,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     store = EnergyMindStore(hass)
     await store.async_load()
+    await async_hand_over(hass, store)
     coordinator = EnergyMindCoordinator(hass, entry, store)
     await coordinator.async_config_entry_first_refresh()
     hass.data[DOMAIN]["coordinator"] = coordinator

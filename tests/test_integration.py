@@ -10,6 +10,8 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.energymind.const import DOMAIN
+from custom_components.energymind.notifier import async_hand_over
+from custom_components.energymind.store import EnergyMindStore
 
 
 @pytest.fixture
@@ -127,7 +129,6 @@ async def test_peaks_and_settings(hass: HomeAssistant, hass_ws_client, entry) ->
         {"type": "energymind/items/delete", "collection": "devices", "item_id": "x"},
         {"type": "energymind/items/reorder", "collection": "devices", "order": []},
         {"type": "energymind/peaks/set", "month": "2026-01", "w": 7400},
-        {"type": "energymind/notify/test"},
     ],
     ids=lambda command: command["type"],
 )
@@ -144,15 +145,18 @@ async def test_only_an_admin_can_change(
 async def test_a_phone_hears_about_the_sun(hass: HomeAssistant, hass_ws_client, entry, freezer) -> None:
     client = await hass_ws_client(hass)
     calls = async_mock_service(hass, "notify", "mobile_app_phone")
+    async_mock_service(hass, "notify", "gone")
     await hass.config.async_set_time_zone("Europe/Brussels")
     freezer.move_to("2026-06-10T10:00:00+00:00")
     hass.states.async_set("sensor.grid", "-2500", {"unit_of_measurement": "W"})
     hass.states.async_set("sensor.fridge", "1", {"unit_of_measurement": "W"})
-    await call(client, type="energymind/settings/save", settings={"notify_services": ["notify.mobile_app_phone", "notify.gone"], "notify_language": "nl-BE"})
+    services = ["notify.mobile_app_phone", "notify.gone"]
+    assert (await call(client, type="energymind/me/save", enabled=True, services=services, language="nl-BE"))["success"]
+    hass.services.async_remove("notify", "gone")
     await save(client, "sources", {"kind": "grid", "power_entity": "sensor.grid"})
     config = await save(client, "devices", {"name": "Vaatwasser", "power_entity": "sensor.fridge", "advice": True})
     device = config["devices"][0]["id"]
-    assert (await call(client, type="energymind/notify/test"))["result"] == {"sent": 1}
+    assert (await call(client, type="energymind/me/test"))["result"] == {"sent": 1}
     assert calls.pop().data["title"] == "EnergyMind"
     coordinator = hass.data[DOMAIN]["coordinator"]
     for _ in range(70):
@@ -169,3 +173,43 @@ async def test_everyone_can_watch_live(hass: HomeAssistant, hass_ws_client, hass
     client = await hass_ws_client(hass, hass_read_only_access_token)
     assert (await call(client, type="energymind/subscribe"))["success"]
     assert "house_w" in (await client.receive_json())["event"]
+
+
+async def test_users_manage_only_their_own_notifications(
+    hass: HomeAssistant, hass_ws_client, hass_admin_user, hass_read_only_user, hass_read_only_access_token, entry
+) -> None:
+    for name, user in (("Phone A", hass_admin_user), ("Phone B", hass_read_only_user)):
+        MockConfigEntry(domain="mobile_app", data={"device_name": name, "user_id": user.id}).add_to_hass(hass)
+    phone_a = async_mock_service(hass, "notify", "mobile_app_phone_a")
+    phone_b = async_mock_service(hass, "notify", "mobile_app_phone_b")
+    admin = await hass_ws_client(hass)
+    user = await hass_ws_client(hass, hass_read_only_access_token)
+
+    me = (await call(user, type="energymind/me"))["result"]
+    assert me["targets"] == [{"service": "notify.mobile_app_phone_b", "name": "Phone B", "mine": True}]
+    assert not me["enabled"]
+    assert [x["mine"] for x in (await call(admin, type="energymind/me"))["result"]["targets"]] == [True, False]
+
+    refused = await call(user, type="energymind/me/save", services=["notify.mobile_app_phone_a"])
+    assert refused["error"]["code"] == "unauthorized"
+    assert not (await call(user, type="energymind/me/save", **{"from": "25:00"}))["success"]
+    saved = await call(user, type="energymind/me/save", enabled=True, services=["notify.mobile_app_phone_b"], muted=["x"])
+    assert saved["result"]["muted"] == ["x"]
+    assert not (await call(admin, type="energymind/me"))["result"]["enabled"]
+    assert "people" not in (await call(admin, type="energymind/config"))["result"]
+    assert (await call(user, type="energymind/me/test"))["result"] == {"sent": 1}
+    assert (len(phone_a), len(phone_b)) == (0, 1)
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert (await call(user, type="energymind/me"))["result"]["enabled"]
+
+
+async def test_the_shared_phones_of_0_4_go_to_their_users(hass: HomeAssistant, hass_admin_user, hass_read_only_user) -> None:
+    MockConfigEntry(domain="mobile_app", data={"device_name": "Phone B", "user_id": hass_read_only_user.id}).add_to_hass(hass)
+    store = EnergyMindStore(hass)
+    store.shared_notifications = {"notify_services": ["notify.mobile_app_phone_b"], "advice_from": "10:00", "notify_language": "nl"}
+    await async_hand_over(hass, store)
+    assert list(store.people) == [hass_read_only_user.id]
+    assert store.people[hass_read_only_user.id] == {
+        "enabled": True, "services": ["notify.mobile_app_phone_b"], "muted": [], "from": "10:00", "until": "21:00", "language": "nl",
+    }
