@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StatRow, Stats } from "./api";
 import { fromEnergyPrefs, parentLinks, powerSibling, shortName } from "./import";
-import { buildModel, FIVE, fetchStarts, HOUR, liveValues, statisticIds, type RawStats } from "./model";
+import { buildModel, FIVE, fetchStarts, historySpan, HOUR, liveValues, relative, soFar, statisticIds, total, type RawStats } from "./model";
 import { midnight, partsOf } from "./time";
 import type { Config, Device, Source } from "./types";
 
@@ -14,8 +14,9 @@ const device = (x: Partial<Device>): Device => ({ id: "d", name: "", icon: "", p
 const config = (x: Partial<Config>): Config => ({ sources: [], phases: [], devices: [], settings: { fuse_a: null, month_peak_entity: null, peak_min_w: 2500 }, ...x }) as Config;
 
 /** Statistics as Home Assistant gives them, from a function kWh(ts) per hour. */
-function stats(now: number, of: Record<string, { change?: (ts: number) => number; mean?: (ts: number) => number }>): RawStats {
+function stats(now: number, of: Record<string, { change?: (ts: number) => number; mean?: (ts: number) => number }>, since?: number): RawStats {
   const from = fetchStarts(now, TZ);
+  if (since) from.daily = since;
   const make = (start: number, end: number, step: number) => {
     const out: Stats = {};
     for (const [id, f] of Object.entries(of)) {
@@ -87,7 +88,37 @@ describe("model", () => {
   });
   it("equals the usual when every hour is the same", () => {
     expect(m.compare.day.house).toBeCloseTo(0);
-    expect(m.compare.month.house).toBeCloseTo(0, 1);
+    expect(relative(m.totals.month.house, soFar(m.months[0].house, m.today))).toBeCloseTo(0, 5);
+  });
+  it("compares with every earlier month of a year", () => {
+    const year = historySpan(NOW, TZ);
+    expect(year).toEqual({ from: at("2025-12-01T00:00:00+01:00"), to: at("2026-11-01T00:00:00+01:00") });
+    // November used twice as much as every other month.
+    const twice = (ts: number) => (partsOf(ts, TZ).month === 11 ? 2 : 1);
+    const y = build(c, stats(NOW, { day: { change: twice }, dev: { change: () => 0.4 } }, year.from));
+    expect(y.months.map((x) => x.key).slice(0, 2)).toEqual(["2026-11", "2026-10"]);
+    expect(y.months).toHaveLength(12);
+    expect(y.months[11].key).toBe("2025-12");
+    expect(y.months[0].house).toHaveLength(30);
+    expect(total(y.months[0].house)).toBeCloseTo(2 * 720);
+    expect(total(y.months[1].house)).toBeCloseTo(31 * 24 + 1); // the clock went back
+    expect(relative(y.totals.month.house, soFar(y.months[0].house, y.today))).toBeCloseTo(-0.5);
+    expect(relative(y.totals.month.house, soFar(y.months[2].house, y.today))).toBeCloseTo(0);
+    expect(relative(y.totals.month.devices.a, soFar(y.months[0].devices.a, y.today))).toBeCloseTo(0);
+    expect(y.months[0].unmeasured[0]).toBeCloseTo(1.6 * 24);
+  });
+  it("does not compare with days that were not recorded, and leaves empty months out", () => {
+    // The helper starts its days at the first of the month, so drop the ones before the 10th.
+    const raw10 = stats(NOW, { day: { change: () => 1 } }, at("2026-10-01T00:00:00+02:00"));
+    raw10.daily.day = raw10.daily.day.filter((x) => x.start >= at("2026-10-10T00:00:00+02:00"));
+    const gap = build(c, raw10);
+    expect(gap.months.map((x) => x.key)).toEqual(["2026-11", "2026-10"]);
+    expect(soFar(gap.months[1].house, gap.today)).toBeNull();
+    expect(soFar(gap.months[0].house, gap.today)).toBeCloseTo(25 * 24 + 16.5);
+  });
+  it("compares the 31st with a whole shorter month", () => {
+    expect(soFar(Array(30).fill(2), { key: "2026-12", day: 31, part: 0.5 })).toBe(60);
+    expect(soFar(Array(31).fill(2), { key: "2026-12", day: 31, part: 0.5 })).toBe(61);
   });
   it("asks for exactly the linked statistics", () => {
     expect(statisticIds(c).sort()).toEqual(["back", "day", "dev", "night", "sun", "watt"]);

@@ -11,6 +11,15 @@ export const num = (v: number | null | undefined, digits = 0): string =>
     ? "–"
     : v.toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
+/** "november", or "december 2025" when it is not in the given year. */
+export const monthName = (key: string, year: string, style: "long" | "short" = "long"): string =>
+  new Date(`${key}-15T12:00:00Z`).toLocaleDateString(LOCALE, { month: style, ...(key.startsWith(year) || style === "short" ? {} : { year: "numeric" }) });
+/** "▲ 12%" */
+export const change = (ratio: number): string => {
+  const pct = Math.round(ratio * 100);
+  return pct === 0 ? "= 0%" : `${pct > 0 ? "▲" : "▼"} ${num(Math.abs(pct))}%`;
+};
+
 export const money = (v: number | null | undefined): string => {
   if (v === null || v === undefined || !Number.isFinite(v)) return "–";
   try {

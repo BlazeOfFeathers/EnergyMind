@@ -29,7 +29,7 @@ export interface Phase {
 export interface Device {
   id: string; name: string; icon: string; power_entity: string | null; energy_entity: string | null; parent_id: string | null;
 }
-export interface Settings { fuse_a: number | null; month_peak_entity: string | null; peak_min_w: number }
+export interface Settings { fuse_a: number | null; month_peak_entity: string | null; peak_min_w: number; default_range: Range }
 
 export interface Live {
   quarter_w: number | null; projected_w: number | null; quarter_start: number;

@@ -15,6 +15,8 @@ export class EmBars extends LitElement {
   @property({ attribute: false }) buckets: Bucket[] = [];
   @property({ attribute: false }) stacks: Stack[] = []; // from the zero line up
   @property({ attribute: false }) below?: Stack;
+  /** The same days of another month, drawn behind the bars. */
+  @property({ attribute: false }) ghost?: { name: string; values: Values };
   @property() unit = "kWh";
   @property() summary = "";
   /** Name the highest bar of the first series instead of that of the whole stack. */
@@ -38,6 +40,8 @@ export class EmBars extends LitElement {
       .bar { flex: 1 1 0; min-width: 0; position: relative; }
       .bar.on { background: var(--em-fill); }
       .bar i { position: absolute; inset-inline: 12%; }
+      .bar i.ghost { inset-inline: 0; background: var(--em-fill-strong); border-top: 2px solid var(--em-rest); box-sizing: border-box; }
+      .bar i.ghost ~ i { inset-inline: 22%; }
       .bar i.top { border-radius: 3px 3px 0 0; }
       .bar i.neg { border-radius: 0 0 3px 3px; }
       .x span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; padding-top: 5px; white-space: nowrap; }
@@ -52,7 +56,10 @@ export class EmBars extends LitElement {
   private _read(i: number): string {
     const d = this._digits;
     const parts = [...this.stacks, ...(this.below ? [this.below] : [])].filter((s) => (s.values[i] ?? 0) > 0).map((s) => `${s.name} ${num(s.values[i], d)}`);
-    return `${this.buckets[i].title}: ${num(this._sum(i), d)} ${this.unit}${parts.length > 1 ? ` (${parts.join(", ")})` : ""}`;
+    const other = this.ghost?.values[i] ?? null;
+    const than = other === null ? "" : `${this.ghost!.name} ${num(other, d)} ${this.unit}`;
+    if (this._sum(i) === null) return `${this.buckets[i].title}: ${than}`;
+    return `${this.buckets[i].title}: ${num(this._sum(i), d)} ${this.unit}${parts.length > 1 ? ` (${parts.join(", ")})` : ""}${than ? `, ${than}` : ""}`;
   }
 
   private get _digits() {
@@ -63,8 +70,9 @@ export class EmBars extends LitElement {
   render() {
     const sums = this.buckets.map((_, i) => this._sum(i));
     const peak = Math.max(0, ...sums.map((v) => v ?? 0));
-    const step = STEPS.find((s) => peak / s <= 5) ?? 1000;
-    const max = Math.max(1, Math.ceil(peak / step - 1e-9)) * step;
+    const high = Math.max(peak, ...this.buckets.map((_, i) => this.ghost?.values[i] ?? 0));
+    const step = STEPS.find((s) => high / s <= 5) ?? 1000;
+    const max = Math.max(1, Math.ceil(high / step - 1e-9)) * step;
     const low = Math.max(0, ...(this.below?.values ?? []).map((v) => v ?? 0));
     const neg = low > 0.0005 ? Math.max(low * 1.15, max * 0.05) : 0;
     const pct = (v: number) => `${(v / (max + neg)) * 100}%`;
@@ -72,7 +80,7 @@ export class EmBars extends LitElement {
     const digits = step < 0.1 ? 2 : step < 1 ? 1 : 0;
     const main = this.lead && this.stacks[0] ? this.stacks[0].values : sums;
     const top = main.reduce<number>((a, v, i) => ((v ?? 0) > (main[a] ?? 0) ? i : a), 0);
-    const at = this._at !== null && sums[this._at] !== null && this._at < sums.length ? this._at : null;
+    const at = this._at !== null && this._at < sums.length && (sums[this._at] !== null || (this.ghost?.values[this._at] ?? null) !== null) ? this._at : null;
     const text = at !== null ? this._read(at) : this.summary || (peak > 0 ? t("bars.highest", { v: this._read(top) }) : "");
     return html`
       <div class="out">${text}</div>
@@ -84,6 +92,7 @@ export class EmBars extends LitElement {
             let base = 0;
             const last = this.stacks.reduce((a, s, k) => ((s.values[i] ?? 0) > 0 ? k : a), -1);
             return html`<div class="bar ${at === i ? "on" : ""}" @pointerenter=${() => (this._at = i)}>
+              ${(this.ghost?.values[i] ?? 0) > 0 ? html`<i class="ghost" style="bottom:${pct(neg)};height:${pct(this.ghost!.values[i]!)}"></i>` : nothing}
               ${this.stacks.map((s, k) => {
                 const v = s.values[i] ?? 0;
                 if (v <= 0) return nothing;

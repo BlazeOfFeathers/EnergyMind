@@ -1,14 +1,15 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { currencySymbol, energyDigits, kwh, locale, money, num, power, volume, watts } from "../format";
+import { change, currencySymbol, energyDigits, kwh, locale, money, monthName, num, power, volume, watts } from "../format";
 import { t } from "../i18n";
-import { liveValues, stateNumber, type LiveValues, type Model, type Values } from "../model";
+import { liveValues, relative, soFar, stateNumber, total, type LiveValues, type Model, type Month, type Values } from "../model";
 import { cardStyles, tableStyles, tokens } from "../styles/tokens";
 import type { Config, Hass, Kind, Live, Range } from "../types";
 import { deviceIcon, KIND_ICONS } from "./icons";
 import "./em-bars";
 import { rangeOptions } from "./em-carrier";
 import "./em-flow";
+import "./em-month-select";
 import "./shared/em-segmented";
 
 const REST = "rest";
@@ -22,6 +23,8 @@ export class EmOverview extends LitElement {
   @state() private _useRange: Range = "day";
   @state() private _devRange: Range = "day";
   @state() private _picked: string | null = null;
+  /** The month to compare with; undefined = the one before this month, "" = none. */
+  @state() private _month?: string;
 
   static styles = [
     tokens,
@@ -48,6 +51,13 @@ export class EmOverview extends LitElement {
       .months .fill i { border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--em-grid) 45%, var(--em-surface)); }
       .months .cur i { background: var(--em-grid); }
       .months .cap { align-self: stretch; text-align: center; border-top: 1px solid var(--em-border-strong); padding-top: 4px; }
+      .past { overflow-x: auto; }
+      .past .months { min-height: 150px; gap: 4px; }
+      .past button { flex: 1 0 40px; max-width: 72px; padding: 0; display: flex; flex-direction: column; align-items: center; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; }
+      .past button:hover, .past button[aria-pressed="true"] { background: var(--em-fill-strong); color: var(--primary-text-color); }
+      .past button:disabled { cursor: default; background: none; opacity: 1; }
+      td.versus { white-space: nowrap; }
+      .pickers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
       .phase th, .phase td { height: 52px; }
       .phase tbody th { font-size: 18px; padding: 0 8px; }
       .phase thead th, .phase tfoot * { height: auto; }
@@ -77,6 +87,75 @@ export class EmOverview extends LitElement {
     return best ? t("most", { name: best.name }) : "";
   }
 
+  willUpdate() {
+    if (!this.hasUpdated) this._useRange = this._devRange = this.config.settings.default_range;
+  }
+
+  firstUpdated() {
+    if (this.config.settings.default_range === "month") this._monthView();
+  }
+
+  /** On a narrow screen the row of months scrolls: begin at the newest. */
+  private _shown = 0;
+  updated() {
+    const past = this.renderRoot.querySelector(".past");
+    const count = past?.querySelectorAll("button").length ?? 0;
+    if (past && count !== this._shown) past.scrollLeft = past.scrollWidth;
+    this._shown = count;
+  }
+
+  private _monthView() { this.dispatchEvent(new CustomEvent("month-view")); }
+
+  private _setRange(which: "_useRange" | "_devRange", range: Range) {
+    this[which] = range;
+    if (range === "month") this._monthView();
+  }
+
+  // ---- comparing with an earlier month ----
+  private get _other(): Month | null {
+    const months = this.model?.months ?? [];
+    if (this._month === "") return null;
+    return months.find((m) => m.key === this._month) ?? months[0] ?? null;
+  }
+  private _name = (key: string, style: "long" | "short" = "long") => monthName(key, this.model!.today.key.slice(0, 4), style);
+  private get _choices() { return (this.model?.months ?? []).map((m) => ({ key: m.key, label: this._name(m.key) })); }
+  private _monthSelect() { return html`<em-month-select .months=${this._choices} .value=${this._other?.key ?? ""}></em-month-select>`; }
+
+  /** This month against the same days of the chosen month. */
+  private _ratio(mine: number | null | undefined, values: Values | undefined): number | null {
+    return mine === null || mine === undefined || !values || !this.model ? null : relative(mine, soFar(values, this.model.today));
+  }
+
+  private _soFar() {
+    const m = this.model;
+    const other = this._other;
+    if (!m || !other) return nothing;
+    const month = this._name(other.key);
+    const then = soFar(other.house, m.today);
+    const ratio = relative(m.totals.month.house, then);
+    if (then === null) return html`<div class="muted" style="font-size:14px">${t("cmp.gaps", { month })}</div>`;
+    if (ratio === null) return nothing;
+    const pct = Math.round(ratio * 100);
+    return html`<div class="strong">${t(pct > 0 ? "cmp.so_far.more" : pct < 0 ? "cmp.so_far.less" : "cmp.so_far.same", { pct: `${num(Math.abs(pct))}%`, month, v: kwh(then) })}</div>`;
+  }
+
+  /** The total of every month; press one to compare with it. */
+  private _past() {
+    const m = this.model;
+    const list = (m?.months ?? []).filter((x) => x.house.some((v) => v !== null));
+    if (!m || !list.length) return nothing;
+    const rows = [...list].reverse().map((x) => ({ key: x.key, v: total(x.house), partial: x.house.includes(null) }));
+    const all = [...rows, { key: m.today.key, v: m.totals.month.house, partial: false }];
+    const top = Math.max(0.001, ...all.map((x) => x.v));
+    return html`<div class="past"><div class="months">${all.map((x) => {
+        const cur = x.key === m.today.key;
+        return html`<button class=${cur ? "cur" : ""} ?disabled=${cur} aria-pressed=${this._other?.key === x.key ? "true" : "false"} aria-label="${this._name(x.key)}: ${kwh(x.v)}" title="${this._name(x.key)}: ${kwh(x.v)}"
+          @click=${() => (this._month = this._other?.key === x.key ? "" : x.key)}><span class="fill"><span>${num(x.v)}${x.partial ? "*" : ""}</span><i style="flex:0 0 ${(x.v / top) * 80}%"></i></span>
+          <span class="cap">${this._name(x.key, "short")}</span></button>`;
+      })}</div></div>
+      <div class="muted" style="font-size:14px">${t("cmp.months")}${rows.some((x) => x.partial) ? ` ${t("cmp.partial")}` : ""}</div>`;
+  }
+
   private _electricity(l: LiveValues) {
     const m = this.model;
     const elapsed = m?.ranges.day.house.filter((v) => v !== null).length ?? 0;
@@ -84,7 +163,8 @@ export class EmOverview extends LitElement {
     return html`<em-carrier .name=${t("electricity")} icon="mdi:lightning-bolt" color="var(--em-grid)" .status=${this._status(l)}
       .now=${power(l.house)} .day=${kwh(day)} .month=${kwh(m?.totals.month.house)}
       .average=${day !== null && elapsed ? watts((day / Math.max(0.5, elapsed - 1 + (Date.now() % 3_600_000) / 3_600_000)) * 1000) : ""}
-      .values=${this._values("house")} .compare=${{ day: m?.compare.day.house ?? null, month: m?.compare.month.house ?? null }}></em-carrier>`;
+      .values=${this._values("house")} .compare=${{ day: m?.compare.day.house ?? null, month: this._ratio(m?.totals.month.house, this._other?.house) }}
+      .other=${this._other?.house ?? []} .months=${this._choices} .picked=${this._other?.key ?? ""} .initial=${this.config.settings.default_range}></em-carrier>`;
   }
 
   private _values(key: "house" | "gas" | "water"): Record<Range, Values> {
@@ -107,7 +187,8 @@ export class EmOverview extends LitElement {
     const active = (flow ?? hour ?? 0) > 0;
     return html`<em-carrier .name=${t(kind)} .icon=${KIND_ICONS[kind]} color="var(--em-${kind})" .active=${active} .status=${t(active ? "in_use" : "idle")}
       .now=${[value, per ?? ""]} .nowLabel=${flow === null ? t("last_hour") : ""} .day=${show(m?.totals.day[kind])} .month=${show(m?.totals.month[kind])}
-      .values=${this._values(kind)} .compare=${{ day: m?.compare.day[kind] ?? null, month: m?.compare.month[kind] ?? null }}></em-carrier>`;
+      .values=${this._values(kind)} .compare=${{ day: m?.compare.day[kind] ?? null, month: this._ratio(m?.totals.month[kind], this._other?.[kind]) }}
+      .other=${this._other?.[kind] ?? []} .months=${this._choices} .picked=${this._other?.key ?? ""} .initial=${this.config.settings.default_range}></em-carrier>`;
   }
 
   private _chips(l: LiveValues) {
@@ -135,17 +216,21 @@ export class EmOverview extends LitElement {
     const item = (color: string, label: string, v: number | undefined) => html`<div><i style="background:${color}"></i><span class="muted">${label}</span><b>${kwh(v)}</b></div>`;
     const pct = sum && sum.house > 0 ? `${num((sum.solarUsed / sum.house) * 100)}%` : "0%";
     const fromGrid = s ? s.import : [];
+    const month = this._useRange === "month";
+    const other = month ? this._other : null;
     return html`<section class="card pad" aria-label=${t("use.title")}>
       <div class="head"><h2>${t(solar ? "use.title_solar" : "use.title")}</h2>
-        <em-segmented .options=${rangeOptions()} .value=${this._useRange} @value-changed=${(e: CustomEvent) => (this._useRange = e.detail.value)}></em-segmented></div>
+        <div class="pickers">${month ? this._monthSelect() : nothing}<em-segmented .options=${rangeOptions()} .value=${this._useRange} @value-changed=${(e: CustomEvent) => this._setRange("_useRange", e.detail.value)}></em-segmented></div></div>
       <div class="legend">
         ${item("var(--primary-text-color)", t("use.total"), sum?.house)}
         ${solar ? [item("var(--em-grid)", t("use.grid"), sum?.import), item("var(--em-solar)", t("use.solar"), sum?.solarUsed), item("var(--em-export)", t("use.export"), sum?.export)] : nothing}
       </div>
-      ${s ? html`<em-bars .buckets=${s.buckets} .unit=${now ? "kW" : "kWh"} .summary=${solar ? t(`use.covered.${this._useRange}`, { pct }) : ""}
+      ${month ? this._soFar() : nothing}
+      ${s ? html`<em-bars .buckets=${s.buckets} .ghost=${other ? { name: this._name(other.key), values: other.house } : undefined} .unit=${now ? "kW" : "kWh"} .summary=${solar ? t(`use.covered.${this._useRange}`, { pct }) : ""}
         .stacks=${solar ? [{ name: t("use.solar"), color: "var(--em-solar)", values: scale(s.solarUsed) }, { name: t("use.grid"), color: "var(--em-grid)", values: scale(fromGrid) }]
           : [{ name: t("use.total"), color: "var(--em-grid)", values: scale(s.house) }]}
         .below=${solar ? { name: t("use.export"), color: "var(--em-export)", values: scale(s.export) } : undefined}></em-bars>` : nothing}
+      ${month ? this._past() : nothing}
     </section>`;
   }
 
@@ -239,29 +324,37 @@ export class EmOverview extends LitElement {
     const mine = s && picked ? (picked.id === REST ? s.unmeasured : s.devices[picked.id]) : null;
     const rest = s && mine ? s.house.map((h, i) => (h === null ? null : Math.max(0, h - (mine[i] ?? 0)))) : null;
     const nothingUsed = !!mine && !mine.some((v) => (v ?? 0) > 0.0005);
+    const other = r === "month" ? this._other : null;
+    const then = (id: string | null) => (!other ? undefined : id === null ? other.house : id === REST ? other.unmeasured : other.devices[id]);
+    const versus = (id: string | null, mine: number | null) => {
+      if (!other) return nothing;
+      const ratio = this._ratio(mine, then(id));
+      const before = then(id) ? soFar(then(id)!, m!.today) : null;
+      return html`<td class="versus" title=${before === null ? "" : `${this._name(other.key)}: ${kwh(before)}`}>${ratio === null ? "–" : change(ratio)}</td>`;
+    };
     const cls = (x: Range) => (x === r ? "sel" : "");
     return html`<section class="card pad" aria-label=${t("dev.title")}>
       <div class="head"><h2>${t("dev.title")}</h2>
-        <em-segmented .options=${rangeOptions()} .value=${r} @value-changed=${(e: CustomEvent) => (this._devRange = e.detail.value)}></em-segmented></div>
+        <div class="pickers">${r === "month" ? this._monthSelect() : nothing}<em-segmented .options=${rangeOptions()} .value=${r} @value-changed=${(e: CustomEvent) => this._setRange("_devRange", e.detail.value)}></em-segmented></div></div>
       <div class="split">
         <div class="left">
           <div class="head"><div><div class="strong" style="font-size:16px">${picked?.name ?? t("dev.all_title")}</div><div class="muted" style="font-size:14px">${t(`sub.${r}`)}</div></div>
             ${picked ? html`<button class="outline" @click=${() => (this._picked = null)}>${t("dev.all")}</button>` : nothing}</div>
-          ${s ? html`<em-bars .buckets=${s.buckets} .unit=${r === "now" ? "kW" : "kWh"} .lead=${!!mine} .summary=${nothingUsed ? t("dev.none", { name: picked!.name }) : ""}
+          ${s ? html`<em-bars .buckets=${s.buckets} .unit=${r === "now" ? "kW" : "kWh"} .ghost=${other ? { name: this._name(other.key), values: then(picked?.id ?? null) ?? [] } : undefined} .lead=${!!mine} .summary=${nothingUsed ? t("dev.none", { name: picked!.name }) : ""}
             .stacks=${mine ? [{ name: picked!.name, color: "var(--em-grid)", values: scale(mine) }, { name: t("dev.rest"), color: "var(--em-rest)", values: scale(rest!) }]
               : [{ name: t("use.total"), color: "var(--em-grid)", values: scale(s.house) }]}></em-bars>` : nothing}
         </div>
         <div>
           <div class="scroll"><table class="devs">
-            <thead><tr><th scope="col" style="width:36%">${t("dev.device")}</th><th scope="col">${t("dev.now")}</th><th scope="col">${t("dev.day")}</th><th scope="col">${t("dev.month")}</th>
+            <thead><tr><th scope="col" style="width:36%">${t("dev.device")}</th><th scope="col">${t("dev.now")}</th><th scope="col">${t("dev.day")}</th><th scope="col">${t("dev.month")}</th>${other ? html`<th scope="col">${t("cmp.to", { month: this._name(other.key, "short") })}</th>` : nothing}
               ${perKwh !== null ? html`<th scope="col">${t("dev.cost", { c: currencySymbol() })}</th>` : nothing}<th scope="col" style="text-align:left;padding-left:16px">${t("dev.share")}</th></tr></thead>
             <tbody>${rows.map((x) => html`<tr class=${picked?.id === x.id ? "on" : ""}>
               <th scope="row"><button aria-pressed=${picked?.id === x.id ? "true" : "false"} @click=${() => (this._picked = this._picked === x.id ? null : x.id)}>
                 <span class="disc ${(x.w ?? 0) >= 1 ? "on" : ""}"><ha-icon .icon=${x.icon}></ha-icon></span><span>${x.name}${x.behind ? html`<small>${x.behind}</small>` : nothing}</span></button></th>
-              <td class=${cls("now")}>${num(x.w)}</td><td class=${cls("day")}>${num(x.day, 2)}</td><td class=${cls("month")}>${num(x.month, 1)}</td>
+              <td class=${cls("now")}>${num(x.w)}</td><td class=${cls("day")}>${num(x.day, 2)}</td><td class=${cls("month")}>${num(x.month, 1)}</td>${versus(x.id, x.month)}
               ${perKwh !== null ? html`<td class=${cls("month")}>${num(x.month === null ? null : x.month * perKwh, 2)}</td>` : nothing}
               <td style="padding-left:16px"><div class="share"><div class="meter"><i style="width:${(x.at / top) * 100}%"></i></div><span>${whole > 0 ? `${num((x.at / whole) * 100)}%` : "–"}</span></div></td></tr>`)}</tbody>
-            <tfoot><tr><th scope="row">${t("total")}</th><td>${num(all.w)}</td><td>${num(all.day, 2)}</td><td>${num(all.month, 1)}</td>
+            <tfoot><tr><th scope="row">${t("total")}</th><td>${num(all.w)}</td><td>${num(all.day, 2)}</td><td>${num(all.month, 1)}</td>${versus(null, all.month)}
               ${perKwh !== null ? html`<td>${num(all.month === null ? null : all.month * perKwh, 2)}</td>` : nothing}<td></td></tr></tfoot>
           </table></div>
           <div class="muted" style="padding:12px 8px 0;font-size:14px">${t("dev.hint")}</div>
@@ -275,12 +368,24 @@ export class EmOverview extends LitElement {
     const electric = this._of("grid").length > 0 || this._of("solar").length > 0 || this.config.devices.length > 0;
     return html`
       ${this._chips(l)}
-      <div class="row" style="--min:340px">${electric ? this._electricity(l) : nothing}${this._volume("gas")}${this._volume("water")}</div>
+      <div class="row" style="--min:340px" @value-changed=${(e: CustomEvent) => { if (e.detail.value === "month") this._monthView(); }}>${electric ? this._electricity(l) : nothing}${this._volume("gas")}${this._volume("water")}</div>
       ${electric ? html`<div class="row" style="--min:520px">
         <em-flow .live=${l} .devices=${this.config.devices} .solar=${this._of("solar").length > 0} .grid=${this._of("grid").length > 0}></em-flow>${this._use()}</div>` : nothing}
       <div class="row" style="--min:480px">${this._peak()}${this._phases(l)}</div>
       ${this._devices(l)}`;
   }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.addEventListener("month-picked", this._pickMonth);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.removeEventListener("month-picked", this._pickMonth);
+  }
+
+  private _pickMonth = (e: Event) => { this._month = (e as CustomEvent<string>).detail; };
 
   /** Only draw again when one of our own sensors changed, not on every state change in the house. */
   shouldUpdate(changed: Map<string, unknown>) {

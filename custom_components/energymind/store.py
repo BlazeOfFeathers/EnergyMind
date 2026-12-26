@@ -16,6 +16,7 @@ from .const import (
     DEVICES,
     KIND_GRID,
     KINDS,
+    RANGES,
     SOURCES,
     STORAGE_KEY,
     STORAGE_VERSION,
@@ -45,10 +46,15 @@ class EnergyMindStore:
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
-        self.settings.update({k: v for k, v in data.get("settings", {}).items() if k in DEFAULT_SETTINGS})
+        self._apply_settings(data.get("settings", {}))
         for name in COLLECTIONS:
             self.items[name] = [normalize(name, item) for item in data.get(name, [])]
         self.peak = data.get("peak", {})
+
+    def _apply_settings(self, changes: dict[str, Any]) -> None:
+        self.settings.update({k: v for k, v in changes.items() if k in DEFAULT_SETTINGS})
+        if self.settings["default_range"] not in RANGES:
+            self.settings["default_range"] = DEFAULT_SETTINGS["default_range"]
 
     def _data(self) -> dict[str, Any]:
         return {"settings": self.settings, **self.items, "peak": self.peak}
@@ -60,7 +66,7 @@ class EnergyMindStore:
         self._store.async_delay_save(self._data, delay)
 
     async def async_update_settings(self, changes: dict[str, Any]) -> None:
-        self.settings.update({k: v for k, v in changes.items() if k in DEFAULT_SETTINGS})
+        self._apply_settings(changes)
         await self.async_save()
 
     def _index(self, collection: str, item_id: str) -> int | None:

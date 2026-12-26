@@ -29,11 +29,21 @@ export interface Totals {
 }
 export interface Money { cost: number | null; saved: number | null; perKwh: number | null; gas: number | null; water: number | null }
 export interface Compare { house: number | null; gas: number | null; water: number | null }
+/** An earlier month, day by day. Null = nothing recorded that day. */
+export interface Month {
+  key: string; // "2026-11"
+  house: Values; gas: Values; water: Values; unmeasured: Values;
+  devices: Record<string, Values>;
+}
 export interface Model {
   ranges: Record<Range, Series>;
   totals: Record<Range, Totals>;
   money: { day: Money; month: Money };
-  compare: { day: Compare; month: Compare };
+  compare: { day: Compare };
+  /** Earlier months with anything recorded, newest first. */
+  months: Month[];
+  /** How far this month is: its day, and the part of that day that has passed. */
+  today: { key: string; day: number; part: number };
   hasSun: boolean;
 }
 export interface RawStats { fine: Stats; hourly: Stats; daily: Stats }
@@ -74,6 +84,25 @@ export const fetchStarts = (now: number, tz: string) => {
     daily: midnight(p.year, p.month - 1, 1, tz),
   };
 };
+
+/** The earlier months to compare with: a year back, up to where the regular statistics start. */
+export const HISTORY = 12;
+export const historySpan = (now: number, tz: string) => {
+  const p = partsOf(now, tz);
+  return { from: midnight(p.year, p.month - HISTORY, 1, tz), to: midnight(p.year, p.month - 1, 1, tz) };
+};
+
+/** The same days of an earlier month as have passed this month; null when one of them was not recorded. */
+export const soFar = (v: Values, today: Model["today"]): number | null => {
+  const until = Math.min(today.day, v.length);
+  let sum = 0;
+  for (let i = 0; i < until; i++) {
+    if (v[i] === null) return null;
+    sum += v[i]! * (i + 1 === today.day ? today.part : 1);
+  }
+  return sum;
+};
+export const relative = (mine: number, usual: number | null) => (usual && usual > 0.005 ? mine / usual - 1 : null);
 
 type Lookup = Record<string, Map<number, StatRow>>;
 const lookup = (stats: Stats): Lookup =>
@@ -227,7 +256,7 @@ export function buildModel(c: Config, raw: RawStats, now: number, tz: string, mo
     };
   };
 
-  // ---- "compared with usual": the same hours of the last seven days, and the same days of last month ----
+  // ---- "compared with usual": the same hours of the last seven days ----
   const elapsedHours = hours.filter((h) => h <= now).length;
   const partHour = (now - hours[elapsedHours - 1]) / HOUR;
   const usualDay = (refs: { ref: Ref; sign: 1 | -1 }[]): number | null => {
@@ -246,37 +275,41 @@ export function buildModel(c: Config, raw: RawStats, now: number, tz: string, mo
     }
     return days >= 3 ? sum / days : null;
   };
-  const partDay = (now - today) / (tomorrow - today);
-  const lastMonth = (refs: { ref: Ref; sign: 1 | -1 }[]): number | null => {
-    const length = new Date(Date.UTC(p.year, p.month - 1, 0)).getUTCDate();
-    let sum = 0;
-    let days = 0;
-    const until = Math.min(p.day, length);
-    for (let d = 1; d <= until; d++) {
-      let any = false;
-      for (const { ref, sign } of refs) {
-        const v = read.day(ref, midnight(p.year, p.month - 1, d, tz), midnight(p.year, p.month - 1, d + 1, tz));
-        if (v !== null) { sum += sign * v * (d === p.day ? partDay : 1); any = true; }
-      }
-      if (any) days++;
-    }
-    return days >= until ? sum : null; // a half recorded month is no fair comparison
-  };
   const signed = (refs: Ref[], sign: 1 | -1 = 1) => refs.filter((r) => r.energy || r.power).map((ref) => ({ ref, sign }));
   const houseRefs = grid.length
     ? [...signed(grid.map(importRef)), ...signed(solar.map(plainRef)), ...signed(grid.map(exportRef), -1)]
     : signed(top.map(plainRef));
-  const relative = (mine: number, usual: number | null) => (usual && usual > 0.005 ? mine / usual - 1 : null);
-  const compareOf = (range: "day" | "month", usual: typeof usualDay): Compare => ({
-    house: relative(totals[range].house, usual(houseRefs)),
-    gas: relative(totals[range].gas, usual(signed(of("gas").map(volumeRef)))),
-    water: relative(totals[range].water, usual(signed(of("water").map(volumeRef)))),
-  });
+  const compareDay: Compare = {
+    house: relative(totals.day.house, usualDay(houseRefs)),
+    gas: relative(totals.day.gas, usualDay(signed(of("gas").map(volumeRef)))),
+    water: relative(totals.day.water, usualDay(signed(of("water").map(volumeRef)))),
+  };
+
+  // ---- earlier months ----
+  const month = (back: number): Month => {
+    const first = new Date(Date.UTC(p.year, p.month - 1 - back, 1));
+    const length = new Date(Date.UTC(p.year, p.month - back, 0)).getUTCDate();
+    const starts = Array.from({ length: length + 1 }, (_, i) => midnight(p.year, p.month - back, i + 1, tz));
+    const days = (ref: Ref): Values => starts.slice(0, -1).map((start, i) => (ref.energy || ref.power ? read.day(ref, start, starts[i + 1]) : null));
+    const known = (refs: Ref[]): Values => (refs.length ? plus(refs.map(days), length) : Array(length).fill(null));
+    const devices = Object.fromEntries(c.devices.map((d) => [d.id, days(plainRef(d))]));
+    const measured: Values = top.length ? plus(top.map((d) => devices[d.id]), length) : Array(length).fill(null);
+    const sun = known(solar.map(plainRef));
+    const returned = known(grid.map(exportRef));
+    const house = grid.length ? known(grid.map(importRef)).map((v, i) => (v === null ? null : v + Math.max(0, (sun[i] ?? 0) - (returned[i] ?? 0)))) : measured;
+    return {
+      key: first.toISOString().slice(0, 7), house, devices, unmeasured: zip(house, measured, (h, m) => Math.max(0, h - m)),
+      gas: known(of("gas").map(volumeRef)), water: known(of("water").map(volumeRef)),
+    };
+  };
+  const months = Array.from({ length: HISTORY }, (_, i) => month(i + 1))
+    .filter((x) => [x.house, x.gas, x.water].some((v) => v.some((d) => d !== null)));
 
   return {
     ranges, totals, hasSun: solar.length > 0,
     money: { day: moneyOf("day"), month: moneyOf("month") },
-    compare: { day: compareOf("day", usualDay), month: compareOf("month", lastMonth) },
+    compare: { day: compareDay }, months,
+    today: { key: `${p.year}-${String(p.month).padStart(2, "0")}`, day: p.day, part: (now - today) / (tomorrow - today) },
   };
 }
 

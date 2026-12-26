@@ -60,7 +60,7 @@ export class EmForm extends LitElement {
         return html`<div class="bool"><span>${f.label}${help}</span><em-toggle .label=${f.label} .checked=${!!v} @change=${(e: CustomEvent) => this._emit(f.key, e.detail.checked)}></em-toggle></div>`;
       case "select":
         return html`<label>${f.label}<span class="in"><select @change=${(e: Event) => this._emit(f.key, text(e) || null)}>
-          ${f.options!.map((o) => html`<option value=${o.value} ?selected=${(v ?? "") === o.value}>${o.label}</option>`)}</select></span>${help}</label>`;
+          ${f.options!.map((o) => html`<option value=${o.value} .selected=${(v ?? "") === o.value}>${o.label}</option>`)}</select></span>${help}</label>`;
       case "number":
         return html`<label>${f.label}<span class="in"><input type="number" inputmode="decimal" min="0" step=${f.step ?? "any"} .value=${v ?? ""}
           @input=${(e: Event) => { const n = text(e); this._emit(f.key, n === "" || Number.isNaN(Number(n)) ? null : Number(n)); }} />${f.unit ? html`<span class="unit">${f.unit}</span>` : nothing}</span>${help}</label>`;

@@ -21,10 +21,10 @@ export const getEnergyPrefs = (hass: Hass) => send<any>(hass, "energy/get_prefs"
 export interface StatRow { start: number; end: number; change?: number | null; mean?: number | null }
 export type Stats = Record<string, StatRow[]>;
 
-export const getStatistics = (hass: Hass, ids: string[], start: Date, period: "5minute" | "hour" | "day") =>
+export const getStatistics = (hass: Hass, ids: string[], start: Date, period: "5minute" | "hour" | "day", end?: Date) =>
   ids.length
     ? send<Stats>(hass, "recorder/statistics_during_period", {
-        start_time: start.toISOString(), statistic_ids: ids, period, types: ["change", "mean"],
+        start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), statistic_ids: ids, period, types: ["change", "mean"],
         units: { energy: "kWh", power: "W", volume: "m³" },
       })
     : Promise.resolve({} as Stats);

@@ -1,9 +1,9 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
-import { getConfig, getStatistics, subscribeLive } from "./api";
+import { getConfig, getStatistics, subscribeLive, type Stats } from "./api";
 import { setLocale } from "./format";
 import { setLanguage, t } from "./i18n";
-import { buildModel, fetchStarts, statisticIds, stateNumber, type Model } from "./model";
+import { buildModel, fetchStarts, historySpan, statisticIds, stateNumber, type Model } from "./model";
 import { locale } from "./format";
 import { cardStyles, tokens } from "./styles/tokens";
 import type { Config, Hass, Live } from "./types";
@@ -32,6 +32,8 @@ export class EnergyMindPanel extends LitElement {
   private _timer?: number;
   private _saveTimer?: number;
   private _load = 0;
+  private _wantHistory = false;
+  private _history?: { key: string; stats: Promise<Stats> };
 
   static styles = [
     tokens,
@@ -101,6 +103,27 @@ export class EnergyMindPanel extends LitElement {
     this._refresh();
   }
 
+  /** A year of days is a lot to read, so only once someone looks at a month, and then once: it no longer changes. */
+  private _earlier(ids: string[], now: number, tz: string): Promise<Stats> {
+    if (!this._wantHistory) return Promise.resolve({});
+    const { from, to } = historySpan(now, tz);
+    const key = `${from} ${ids.join()}`;
+    if (this._history?.key !== key) {
+      const stats = getStatistics(this.hass, ids, new Date(from), "day", new Date(to)).catch(() => {
+        this._history = undefined; // try again at the next refresh
+        return {};
+      });
+      this._history = { key, stats };
+    }
+    return this._history.stats;
+  }
+
+  private _monthView = () => {
+    if (this._wantHistory) return;
+    this._wantHistory = true;
+    this._refresh();
+  };
+
   /** Read the statistics again and work out the numbers. Only the newest request counts. */
   private async _refresh() {
     const c = this._config;
@@ -111,15 +134,17 @@ export class EnergyMindPanel extends LitElement {
     const now = Date.now();
     const from = fetchStarts(now, tz);
     try {
-      const [fine, hourly, daily] = await Promise.all([
+      const [fine, hourly, recent, earlier] = await Promise.all([
         getStatistics(this.hass, ids, new Date(from.fine), "5minute"),
         getStatistics(this.hass, ids, new Date(from.hourly), "hour"),
         getStatistics(this.hass, ids, new Date(from.daily), "day"),
+        this._earlier(ids, now, tz),
       ]);
       if (turn !== this._load) return;
+      const daily = Object.fromEntries(ids.map((id) => [id, [...(earlier[id] ?? []), ...(recent[id] ?? [])]]));
       const month = new Date(now).toLocaleDateString(locale(), { month: "long", timeZone: tz });
       this._model = buildModel(c, { fine, hourly, daily }, now, tz, month, (id) => stateNumber(this.hass.states, id));
-      this._noStats = ids.filter((id) => !fine[id] && !hourly[id] && !daily[id]);
+      this._noStats = ids.filter((id) => !fine[id] && !hourly[id] && !recent[id]);
       this._statsError = "";
     } catch (err: any) {
       if (turn === this._load) this._statsError = err?.message ?? String(err);
@@ -165,7 +190,7 @@ export class EnergyMindPanel extends LitElement {
           : this._tab === "settings" ? html`<em-settings .hass=${this.hass} .config=${c} .live=${this._live} .noStats=${this._noStats}
               @saving=${() => this._flash("saving")} @failed=${() => this._flash("error")} @saved=${(e: CustomEvent) => { this._flash("saved"); this._setConfig(e.detail); }}></em-settings>`
           : nothingLinked ? this._empty()
-          : html`<em-overview .hass=${this.hass} .config=${c} .live=${this._live} .model=${this._model}></em-overview>`}
+          : html`<em-overview .hass=${this.hass} .config=${c} .live=${this._live} .model=${this._model} @month-view=${this._monthView}></em-overview>`}
       </main>`;
   }
 }

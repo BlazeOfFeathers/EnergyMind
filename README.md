@@ -7,6 +7,7 @@
 - **Elektriciteit, gas en water**: nu, vandaag en deze maand, vergeleken met de laatste zeven dagen en met vorige maand.
 - **Energiestroom**: wat er nu van het net en de zon komt, en welke apparaten het verbruiken.
 - **Verbruik en zonne-energie**: per 5 minuten, per uur of per dag, met wat de zon dekte en wat je terugleverde.
+- **Maanden vergelijken**: in de maandweergave vergelijk je met elke maand van het afgelopen jaar, voor het huis, gas, water en elk apparaat.
 - **Piekvermogen**: het lopende kwartier, de maandpiek en het gemiddelde van de laatste 12 maanden (capaciteitstarief).
 - **Fasen**: stroom, vermogen en spanning per fase, en welke het zwaarst belast is.
 - **Apparaten**: verbruik, kosten en aandeel. Wat je niet apart meet, verschijnt als *niet gemeten*.
@@ -38,6 +39,14 @@ Zonder HACS: kopieer `custom_components/energymind` naar `config/custom_componen
 - **Apparaat achter een ander apparaat** (bijvoorbeeld een stekker achter een gemeten kring): vul *Gemeten achter* in, dan telt het niet dubbel.
 - **Dynamisch tarief**: kies een prijssensor in plaats van een vaste prijs.
 - **Statistieken**: een sensor heeft een `state_class` nodig, anders bewaart Home Assistant geen historiek. In de instellingen zie je welke sensoren dat missen.
+
+## Standaardweergave
+
+Bij *Instellingen → Algemeen* kiest een beheerder of de grafieken openen op *Nu*, *Vandaag* of *Maand*. Dat geldt voor alle gebruikers; iedereen kan daarna zelf wisselen.
+
+## Maanden vergelijken
+
+Kies in de maandweergave een vorige maand. EnergyMind vergelijkt de dagen tot en met vandaag met dezelfde dagen van die maand. Dat kan voor de maanden waarvan Home Assistant statistieken heeft. Ontbreken er dagen, dan verschijnt er geen percentage.
 
 ## Maandpiek
 
