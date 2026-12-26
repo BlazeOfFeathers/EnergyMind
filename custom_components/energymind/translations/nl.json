@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "EnergyMind",
+        "description": "Voeg EnergyMind toe. Je sensoren koppel je daarna in het paneel EnergyMind in de zijbalk."
+      }
+    },
+    "abort": {
+      "already_configured": "EnergyMind is al ingesteld.",
+      "single_instance_allowed": "EnergyMind is al ingesteld."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "house_power": {
+        "name": "Vermogen huis"
+      },
+      "unmeasured_power": {
+        "name": "Niet gemeten vermogen"
+      },
+      "quarter_average": {
+        "name": "Kwartiergemiddelde afname"
+      },
+      "quarter_projected": {
+        "name": "Verwacht kwartiergemiddelde"
+      },
+      "month_peak": {
+        "name": "Maandpiek"
+      }
+    }
+  }
+}

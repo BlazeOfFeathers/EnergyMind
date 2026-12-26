@@ -1,0 +1,15 @@
+{
+  "domain": "energymind",
+  "name": "EnergyMind",
+  "after_dependencies": ["recorder", "energy"],
+  "codeowners": ["@BlazeOfFeathers"],
+  "config_flow": true,
+  "dependencies": ["http", "frontend", "websocket_api"],
+  "documentation": "https://github.com/BlazeOfFeathers/energymind",
+  "integration_type": "hub",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/BlazeOfFeathers/energymind/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

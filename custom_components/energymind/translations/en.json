@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "EnergyMind",
+        "description": "Add EnergyMind. You link your sensors in the EnergyMind panel in the sidebar."
+      }
+    },
+    "abort": {
+      "already_configured": "EnergyMind is already set up.",
+      "single_instance_allowed": "EnergyMind is already set up."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "house_power": {
+        "name": "House power"
+      },
+      "unmeasured_power": {
+        "name": "Unmeasured power"
+      },
+      "quarter_average": {
+        "name": "Quarter-hour average import"
+      },
+      "quarter_projected": {
+        "name": "Quarter-hour projected import"
+      },
+      "month_peak": {
+        "name": "Monthly peak"
+      }
+    }
+  }
+}

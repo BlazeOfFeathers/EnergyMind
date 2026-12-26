@@ -1,0 +1,42 @@
+let LOCALE = "nl-BE";
+let CURRENCY = "EUR";
+export const setLocale = (language: string, currency?: string) => {
+  LOCALE = language.toLowerCase().startsWith("nl") ? "nl-BE" : language || "en-GB";
+  CURRENCY = currency || "EUR";
+};
+export const locale = () => LOCALE;
+
+export const num = (v: number | null | undefined, digits = 0): string =>
+  v === null || v === undefined || !Number.isFinite(v)
+    ? "–"
+    : v.toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+export const money = (v: number | null | undefined): string => {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "–";
+  try {
+    return v.toLocaleString(LOCALE, { style: "currency", currency: CURRENCY });
+  } catch {
+    return `${CURRENCY} ${num(v, 2)}`;
+  }
+};
+export const currencySymbol = (): string => {
+  try {
+    return new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY }).formatToParts(0).find((p) => p.type === "currency")!.value;
+  } catch {
+    return CURRENCY;
+  }
+};
+
+/** Watts as [number, unit]: kW from 10 kW, so the number does not jump while you watch it. */
+export const power = (w: number | null | undefined): [string, string] =>
+  w !== null && w !== undefined && Math.abs(w) >= 10000 ? [num(w / 1000, 1), "kW"] : [num(w), "W"];
+export const watts = (w: number | null | undefined) => power(w).join(" ").replace(/^– .*/, "–");
+
+export const energyDigits = (v: number) => (Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2);
+export const kwh = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${num(v, energyDigits(v))} kWh`);
+
+/** m³, or litres for small amounts of water. */
+export const volume = (v: number | null | undefined, water: boolean): string => {
+  if (v === null || v === undefined) return "–";
+  return water && v < 1 ? `${num(v * 1000)} l` : `${num(v, energyDigits(v))} m³`;
+};
