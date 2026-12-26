@@ -3,7 +3,7 @@ import { customElement, property, query, state } from "lit/decorators.js";
 import { getConfig, getStatistics, subscribeLive, type Stats } from "./api";
 import { setLocale } from "./format";
 import { setLanguage, t } from "./i18n";
-import { buildModel, fetchStarts, historySpan, statisticIds, stateNumber, type Model } from "./model";
+import { buildModel, fetchStarts, historySpan, priceScale, statisticIds, stateNumber, type Model } from "./model";
 import { locale } from "./format";
 import { cardStyles, tokens } from "./styles/tokens";
 import type { Config, Hass, Live } from "./types";
@@ -143,7 +143,8 @@ export class EnergyMindPanel extends LitElement {
       if (turn !== this._load) return;
       const daily = Object.fromEntries(ids.map((id) => [id, [...(earlier[id] ?? []), ...(recent[id] ?? [])]]));
       const month = new Date(now).toLocaleDateString(locale(), { month: "long", timeZone: tz });
-      this._model = buildModel(c, { fine, hourly, daily }, now, tz, month, (id) => stateNumber(this.hass.states, id));
+      this._model = buildModel(c, { fine, hourly, daily }, now, tz, month, (id) => stateNumber(this.hass.states, id),
+        (id) => priceScale(this.hass.states[id]?.attributes.unit_of_measurement));
       this._noStats = ids.filter((id) => !fine[id] && !hourly[id] && !recent[id]);
       this._statsError = "";
     } catch (err: any) {

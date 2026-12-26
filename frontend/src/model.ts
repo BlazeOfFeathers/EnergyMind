@@ -28,17 +28,21 @@ export interface Totals {
   devices: Record<string, number>; unmeasured: number; phases: Record<string, number>;
 }
 export interface Money { cost: number | null; saved: number | null; perKwh: number | null; gas: number | null; water: number | null }
+/** Money per bucket; null as a whole when no price is set. The export is what you earn. */
+export interface Costs { import: Values | null; export: Values | null; gas: Values | null; water: Values | null }
 export interface Compare { house: number | null; gas: number | null; water: number | null }
 /** An earlier month, day by day. Null = nothing recorded that day. */
 export interface Month {
   key: string; // "2026-11"
   house: Values; gas: Values; water: Values; unmeasured: Values;
   devices: Record<string, Values>;
+  costs: Costs;
 }
 export interface Model {
   ranges: Record<Range, Series>;
   totals: Record<Range, Totals>;
   money: { day: Money; month: Money };
+  costs: { day: Costs; month: Costs };
   compare: { day: Compare };
   /** Earlier months with anything recorded, newest first. */
   months: Month[];
@@ -84,6 +88,16 @@ export const fetchStarts = (now: number, tz: string) => {
     daily: midnight(p.year, p.month - 1, 1, tz),
   };
 };
+
+/** Turns a price sensor's unit into a price per kWh or m³: per MWh, per litre, or in cents. */
+export const priceScale = (unit: string | undefined): number => {
+  const u = (unit ?? "").toLowerCase().replace(/ /g, "");
+  const per = u.endsWith("/mwh") ? 0.001 : u.endsWith("/l") ? 1000 : 1;
+  return /^(ct|cent|cents|eurocent|c|p|pence|øre|öre)\//.test(u) ? per * 0.01 : per;
+};
+/** A month's capacity tariff: its peak, or the minimum, times the yearly price over twelve months. */
+export const capacityCost = (peakW: number | null | undefined, s: Config["settings"]): number | null =>
+  s.capacity_price_kw_year && peakW ? (Math.max(peakW, s.peak_min_w || 0) / 1000) * (s.capacity_price_kw_year / 12) : null;
 
 /** The earlier months to compare with: a year back, up to where the regular statistics start. */
 export const HISTORY = 12;
@@ -147,14 +161,17 @@ class Reader {
 
   /** Average of a price sensor over a period; the nearest earlier value when it has a gap. */
   mean(id: string, bucket: Bucket, range: Range): number | null {
-    const m = (range === "month" ? this.daily : this.hourly)[id];
-    return m?.get(bucket.start)?.mean ?? null;
+    return this.meanAt(id, bucket.start, range === "month");
+  }
+
+  meanAt(id: string, start: number, daily: boolean): number | null {
+    return (daily ? this.daily : this.hourly)[id]?.get(start)?.mean ?? null;
   }
 }
 
 const dayHours = (start: number, end: number): number[] => Array.from({ length: Math.round((end - start) / HOUR) }, (_, i) => start + i * HOUR);
 
-export function buildModel(c: Config, raw: RawStats, now: number, tz: string, monthName: string, states: (id: string) => number | null): Model {
+export function buildModel(c: Config, raw: RawStats, now: number, tz: string, monthName: string, states: (id: string) => number | null, scale: (id: string) => number = () => 1): Model {
   const read = new Reader(raw, now);
   const p = partsOf(now, tz);
   const today = midnight(p.year, p.month, p.day, tz);
@@ -230,29 +247,43 @@ export function buildModel(c: Config, raw: RawStats, now: number, tz: string, mo
   })) as Record<Range, Totals>;
 
   // ---- money ----
-  const price = (fixed: number | null, entity: string | null, b: Bucket, range: Range): number | null =>
-    entity ? (read.mean(entity, b, range) ?? states(entity)) : fixed;
-  const cost = (sources: Source[], refOf: (s: Source) => Ref, range: Range, exported = false): number | null => {
-    let sum: number | null = null;
-    for (const s of sources) {
-      values(refOf(s), range).forEach((v, i) => {
-        const each = exported ? price(s.export_price, s.export_price_entity, buckets[range][i], range) : price(s.price, s.price_entity, buckets[range][i], range);
-        if (v !== null && each !== null) sum = (sum ?? 0) + v * each;
-      });
-    }
-    return sum;
+  const known = (mean: number | null, entity: string): number | null => {
+    const v = mean ?? states(entity) ?? read.meanAt(entity, today, true);
+    return v === null ? null : v * scale(entity);
   };
+  const price = (fixed: number | null, entity: string | null, b: Bucket, range: Range): number | null =>
+    entity ? known(read.mean(entity, b, range), entity) : fixed;
+  const priced = (s: Source, exported: boolean) => (exported ? s.export_price !== null || !!s.export_price_entity : s.price !== null || !!s.price_entity);
+  /** Every kWh or m³ at the price of its own hour or day; today at its hours, also in the month. */
+  const costs = (sources: Source[], refOf: (s: Source) => Ref, range: "day" | "month", exported = false): Values | null => {
+    const list = sources.filter((s) => priced(s, exported));
+    if (!list.length) return null;
+    const of = (s: Source, v: number | null, b: Bucket, r: Range) => {
+      const each = exported ? price(s.export_price, s.export_price_entity, b, r) : price(s.price, s.price_entity, b, r);
+      return v === null || each === null ? null : v * each;
+    };
+    const out = plus(list.map((s) => values(refOf(s), range).map((v, i) => of(s, v, buckets[range][i], range))), buckets[range].length);
+    if (range === "month") out[p.day - 1] = total(costs(sources, refOf, "day", exported)!);
+    return out;
+  };
+  const costsOf = (range: "day" | "month"): Costs => ({
+    import: costs(grid, importRef, range), export: costs(grid, exportRef, range, true),
+    gas: costs(of("gas"), volumeRef, range), water: costs(of("water"), volumeRef, range),
+  });
+  const allCosts = { day: costsOf("day"), month: costsOf("month") };
   const moneyOf = (range: "day" | "month"): Money => {
-    const paid = cost(grid, importRef, range);
+    const sum = (v: Values | null) => (v ? total(v) : null);
+    const k = allCosts[range];
+    const paid = sum(k.import);
     const bought = totals[range].import;
     // Average price per kWh; without any import the plain price of the first priced meter.
-    const priced = grid.find((s) => s.price !== null || s.price_entity);
-    const perKwh = paid !== null && bought > 0.01 ? paid / bought : priced ? price(priced.price, priced.price_entity, buckets[range][0], range) : null;
-    const earned = cost(grid, exportRef, range, true);
+    const first = grid.find((s) => priced(s, false));
+    const perKwh = paid !== null && bought > 0.01 ? paid / bought : first ? price(first.price, first.price_entity, buckets[range][0], range) : null;
+    const earned = sum(k.export);
     return {
       cost: paid === null ? null : paid - (earned ?? 0), perKwh,
       saved: solar.length && perKwh !== null ? totals[range].solarUsed * perKwh + (earned ?? 0) : null,
-      gas: cost(of("gas"), volumeRef, range), water: cost(of("water"), volumeRef, range),
+      gas: sum(k.gas), water: sum(k.water),
     };
   };
 
@@ -291,22 +322,33 @@ export function buildModel(c: Config, raw: RawStats, now: number, tz: string, mo
     const length = new Date(Date.UTC(p.year, p.month - back, 0)).getUTCDate();
     const starts = Array.from({ length: length + 1 }, (_, i) => midnight(p.year, p.month - back, i + 1, tz));
     const days = (ref: Ref): Values => starts.slice(0, -1).map((start, i) => (ref.energy || ref.power ? read.day(ref, start, starts[i + 1]) : null));
-    const known = (refs: Ref[]): Values => (refs.length ? plus(refs.map(days), length) : Array(length).fill(null));
+    const recorded = (refs: Ref[]): Values => (refs.length ? plus(refs.map(days), length) : Array(length).fill(null));
+    const paid = (sources: Source[], refOf: (s: Source) => Ref, exported = false): Values | null => {
+      const list = sources.filter((s) => priced(s, exported));
+      return !list.length ? null : plus(list.map((s) => {
+        const entity = exported ? s.export_price_entity : s.price_entity;
+        return days(refOf(s)).map((v, i) => {
+          const each = entity ? known(read.meanAt(entity, starts[i], true), entity) : exported ? s.export_price : s.price;
+          return v === null || each === null ? null : v * each;
+        });
+      }), length);
+    };
     const devices = Object.fromEntries(c.devices.map((d) => [d.id, days(plainRef(d))]));
     const measured: Values = top.length ? plus(top.map((d) => devices[d.id]), length) : Array(length).fill(null);
-    const sun = known(solar.map(plainRef));
-    const returned = known(grid.map(exportRef));
-    const house = grid.length ? known(grid.map(importRef)).map((v, i) => (v === null ? null : v + Math.max(0, (sun[i] ?? 0) - (returned[i] ?? 0)))) : measured;
+    const sun = recorded(solar.map(plainRef));
+    const returned = recorded(grid.map(exportRef));
+    const house = grid.length ? recorded(grid.map(importRef)).map((v, i) => (v === null ? null : v + Math.max(0, (sun[i] ?? 0) - (returned[i] ?? 0)))) : measured;
     return {
       key: first.toISOString().slice(0, 7), house, devices, unmeasured: zip(house, measured, (h, m) => Math.max(0, h - m)),
-      gas: known(of("gas").map(volumeRef)), water: known(of("water").map(volumeRef)),
+      gas: recorded(of("gas").map(volumeRef)), water: recorded(of("water").map(volumeRef)),
+      costs: { import: paid(grid, importRef), export: paid(grid, exportRef, true), gas: paid(of("gas"), volumeRef), water: paid(of("water"), volumeRef) },
     };
   };
   const months = Array.from({ length: HISTORY }, (_, i) => month(i + 1))
     .filter((x) => [x.house, x.gas, x.water].some((v) => v.some((d) => d !== null)));
 
   return {
-    ranges, totals, hasSun: solar.length > 0,
+    ranges, totals, costs: allCosts, hasSun: solar.length > 0,
     money: { day: moneyOf("day"), month: moneyOf("month") },
     compare: { day: compareDay }, months,
     today: { key: `${p.year}-${String(p.month).padStart(2, "0")}`, day: p.day, part: (now - today) / (tomorrow - today) },

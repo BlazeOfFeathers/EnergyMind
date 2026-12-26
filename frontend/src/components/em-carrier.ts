@@ -23,6 +23,8 @@ export class EmCarrier extends LitElement {
   @property() nowLabel = "";
   @property() day = "";
   @property() month = "";
+  @property() dayCost = "";
+  @property() monthCost = "";
   @property() average = "";
   @property({ attribute: false }) values: Record<Range, Values> = { now: [], day: [], month: [] };
   @property({ attribute: false }) compare: { day: number | null; month: number | null } = { day: null, month: null };
@@ -51,6 +53,7 @@ export class EmCarrier extends LitElement {
       .label { font-size: 13px; color: var(--secondary-text-color); }
       .side { display: flex; gap: 20px; text-align: right; white-space: nowrap; }
       .side b { font-size: 18px; font-weight: 500; }
+      .cost { font-size: 14px; color: var(--secondary-text-color); }
       .chart { position: relative; height: 124px; margin: 10px -16px 12px; }
       svg { position: absolute; inset: 0; width: 100%; height: 100%; }
       .over { position: absolute; inset: auto 16px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
@@ -103,7 +106,7 @@ export class EmCarrier extends LitElement {
         ${this.status ? html`<span class="status ${this.active ? "on" : ""}">${this.status}</span>` : nothing}</div>
       <div class="figures">
         <div><div class="now"><b>${this.now[0]}</b><span>${this.now[1]}</span></div>${this.nowLabel ? html`<div class="label">${this.nowLabel}</div>` : nothing}</div>
-        <div class="side"><div><div class="label">${t("today")}</div><b>${this.day}</b></div><div><div class="label">${t("this_month")}</div><b>${this.month}</b></div></div>
+        <div class="side"><div><div class="label">${t("today")}</div><b>${this.day}</b>${this.dayCost ? html`<div class="cost">${this.dayCost}</div>` : nothing}</div><div><div class="label">${t("this_month")}</div><b>${this.month}</b>${this.monthCost ? html`<div class="cost">${this.monthCost}</div>` : nothing}</div></div>
       </div>
       <div class="chart">${this._chart()}<div class="over">${note ? html`<span class="note">${note}</span>` : nothing}
         ${this._range === "month" ? html`<em-month-select class="since" .months=${this.months} .value=${this.picked}></em-month-select>`

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 DOMAIN = "energymind"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 PLATFORMS = ["sensor"]
 
 STORAGE_KEY = DOMAIN
@@ -69,5 +69,6 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "fuse_a": None,  # main fuse per phase
     "month_peak_entity": None,  # e.g. the P1 meter's own monthly peak
     "peak_min_w": 2500,  # a month counts for at least this much in the capacity tariff
+    "capacity_price_kw_year": None,  # capacity tariff: price per kW of the monthly peak, per year
     "default_range": "day",  # what the charts show when the panel opens
 }

@@ -8,6 +8,7 @@
 - **Energiestroom**: wat er nu van het net en de zon komt, en welke apparaten het verbruiken.
 - **Verbruik en zonne-energie**: per 5 minuten, per uur of per dag, met wat de zon dekte en wat je terugleverde.
 - **Maanden vergelijken**: in de maandweergave vergelijk je met elke maand van het afgelopen jaar, voor het huis, gas, water en elk apparaat.
+- **Kosten**: wat stroom, gas en water kosten, vandaag, deze maand en tegenover een vorige maand, met de vergoeding voor teruglevering en het capaciteitstarief.
 - **Piekvermogen**: het lopende kwartier, de maandpiek en het gemiddelde van de laatste 12 maanden (capaciteitstarief).
 - **Fasen**: stroom, vermogen en spanning per fase, en welke het zwaarst belast is.
 - **Apparaten**: verbruik, kosten en aandeel. Wat je niet apart meet, verschijnt als *niet gemeten*.
@@ -47,6 +48,18 @@ Bij *Instellingen → Algemeen* kiest een beheerder of de grafieken openen op *N
 ## Maanden vergelijken
 
 Kies in de maandweergave een vorige maand. EnergyMind vergelijkt de dagen tot en met vandaag met dezelfde dagen van die maand. Dat kan voor de maanden waarvan Home Assistant statistieken heeft. Ontbreken er dagen, dan verschijnt er geen percentage.
+
+## Kosten
+
+Bij *Instellingen → Prijzen en kosten* geef je elke meter een prijs per kWh of m³: een vast bedrag of een prijssensor (ook per MWh of in cent). Gebruik je [SolarMind](https://github.com/BlazeOfFeathers/SolarMind), dan neem je met één knop de prijssensoren daarvan over, met je vaste prijs, spotprijs of maandgemiddelde.
+
+- **Prijssensor**: elke dag telt aan de gemiddelde prijs van die dag, en vandaag per uur. Voor dagen waarvan Home Assistant geen prijs bewaarde, geldt de prijs van nu. Een voorlopig maandgemiddelde uit SolarMind wordt achteraf niet herrekend.
+- **Vaste prijs**: geldt ook voor het verleden. Wijzig je hem, dan veranderen de kosten van vorige maanden mee.
+- **Capaciteitstarief**: maandpiek (of het minimum) × prijs per kW per jaar ÷ 12, zoals in SolarMind.
+
+Bij de apparaten staat het hele verbruik aan je gemiddelde stroomprijs, ook het deel dat van de zon kwam. Dat totaal kan dus hoger zijn dan de kost van het net.
+
+Vaste vergoedingen van je leverancier zitten er niet in.
 
 ## Maandpiek
 

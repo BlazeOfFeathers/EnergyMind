@@ -113,6 +113,7 @@ async def test_peaks_and_settings(hass: HomeAssistant, hass_ws_client, entry) ->
     assert result["settings"]["fuse_a"] == 40
     assert "unknown" not in result["settings"]
     assert result["settings"]["default_range"] == "day"
+    assert result["settings"]["capacity_price_kw_year"] is None
     for value, stored in (("month", "month"), ("year", "day")):
         result = (await call(client, type="energymind/settings/save", settings={"default_range": value}))["result"]
         assert result["settings"]["default_range"] == stored

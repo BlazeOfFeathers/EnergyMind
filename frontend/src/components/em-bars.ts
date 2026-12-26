@@ -18,6 +18,8 @@ export class EmBars extends LitElement {
   /** The same days of another month, drawn behind the bars. */
   @property({ attribute: false }) ghost?: { name: string; values: Values };
   @property() unit = "kWh";
+  /** Fixed number of decimals when reading out, as for money. */
+  @property({ type: Number }) decimals?: number;
   @property() summary = "";
   /** Name the highest bar of the first series instead of that of the whole stack. */
   @property({ type: Boolean }) lead = false;
@@ -63,6 +65,7 @@ export class EmBars extends LitElement {
   }
 
   private get _digits() {
+    if (this.decimals !== undefined) return this.decimals;
     const peak = Math.max(0, ...this.buckets.map((_, i) => this._sum(i) ?? 0));
     return peak >= 10 ? 1 : 2;
   }

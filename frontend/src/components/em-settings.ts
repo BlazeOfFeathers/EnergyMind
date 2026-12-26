@@ -1,9 +1,10 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { deleteItem, getEnergyPrefs, reorder, saveItems, saveSettings, setPeak } from "../api";
-import { currencySymbol, locale } from "../format";
+import { currencySymbol, locale, unitPrice } from "../format";
 import { t } from "../i18n";
 import { fromEnergyPrefs, parentLinks, powerSibling, shortName, type Found } from "../import";
+import { priceScale, stateNumber } from "../model";
 import { cardStyles, tokens } from "../styles/tokens";
 import type { Collection, Config, Device, Hass, Kind, Live, Phase, Source } from "../types";
 import { rangeOptions } from "./em-carrier";
@@ -120,7 +121,7 @@ export class EmSettings extends LitElement {
   }
 
   private _priceUnits(): string[] {
-    const units = new Set(Object.values(this.hass.states).map((s) => s.attributes.unit_of_measurement).filter((u) => typeof u === "string" && /\/(kWh|m³|L)$/.test(u)));
+    const units = new Set(Object.values(this.hass.states).map((s) => s.attributes.unit_of_measurement).filter((u) => typeof u === "string" && /\/(kWh|MWh|m³|L)$/.test(u)));
     return units.size ? [...units] : [];
   }
 
@@ -234,6 +235,49 @@ export class EmSettings extends LitElement {
     </section>`;
   }
 
+  // ---- prices ----
+  /** What a meter costs per kWh or m³, in words. */
+  private _priceText(s: Source): { text: string; warn: boolean } {
+    const now = (fixed: number | null, entity: string | null) => {
+      if (!entity) return fixed;
+      const v = stateNumber(this.hass.states, entity);
+      return v === null ? null : v * priceScale(this.hass.states[entity]?.attributes.unit_of_measurement);
+    };
+    if (s.price === null && !s.price_entity) return { text: t("set.no_price"), warn: false };
+    const v = now(s.price, s.price_entity);
+    if (v === null) return { text: t("set.price_waiting"), warn: true };
+    const volume = s.kind !== "grid" && !/Wh$/.test(this.hass.states[s.energy_entity ?? ""]?.attributes.unit_of_measurement ?? "");
+    const back = s.kind === "grid" ? now(s.export_price, s.export_price_entity) : null;
+    const text = t(s.price_entity ? "set.price_sensor" : "set.price_from", { v: unitPrice(v), unit: volume ? "m³" : "kWh" });
+    return { text: back === null ? text : `${text}; ${t("set.price_export", { v: unitPrice(back) })}`, warn: false };
+  }
+
+  /** The price sensors of SolarMind, whatever the user named them. */
+  private get _solarMind() {
+    const find = (key: string) => Object.entries(this.hass.entities ?? {}).find(([, x]) => x.platform === "solarmind" && x.translation_key === key)?.[0] ?? null;
+    return { price_entity: find("price_import"), export_price_entity: find("price_export") };
+  }
+
+  private _prices() {
+    const meters = this.config.sources.filter((s) => s.kind !== "solar");
+    const sm = this._solarMind;
+    const open = sm.price_entity ? meters.filter((s) => s.kind === "grid" && s.price_entity !== sm.price_entity) : [];
+    return html`<section class="card pad">
+        <h2>${t("set.prices")}</h2>
+        <p class="text">${t("set.prices_text")}</p>
+        ${meters.length ? html`<div class="rows">${meters.map((s) => {
+          const p = this._priceText(s);
+          return html`<em-list-row .icon=${s.icon || KIND_ICONS[s.kind]} .heading=${s.name} .secondary=${p.text} .variant=${p.warn ? "warn" : ""} clickable
+            @row-click=${() => { this._error = ""; this._edit = { collection: "sources", data: { ...s } }; }}></em-list-row>`;
+        })}</div>` : nothing}
+        ${open.length ? html`<div><button class="outline" ?disabled=${this._busy} @click=${() => this._run(saveItems(this.hass, "sources", open.map((s) => ({ id: s.id, ...sm }))))}>
+          <ha-icon icon="mdi:solar-power"></ha-icon>${t("set.solarmind")}</button></div>` : nothing}
+        <em-form .hass=${this.hass} .data=${this.config.settings} .fields=${[
+          { key: "capacity_price_kw_year", kind: "number", label: t("f.capacity"), helper: t("f.capacity.help"), unit: currencySymbol(), step: 0.01 },
+        ] as Field[]} @value-changed=${(e: CustomEvent) => this._setting(e.detail.key, e.detail.value)}></em-form>
+      </section>`;
+  }
+
   private _general() {
     const s = this.config.settings;
     return html`<section class="card pad">
@@ -285,6 +329,7 @@ export class EmSettings extends LitElement {
         </div>
         <div class="col">
           ${this._list("devices", deviceIcon, t("set.add_device"))}
+          ${this._prices()}
           ${this._peaks()}
         </div>
       </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StatRow, Stats } from "./api";
 import { fromEnergyPrefs, parentLinks, powerSibling, shortName } from "./import";
-import { buildModel, FIVE, fetchStarts, historySpan, HOUR, liveValues, relative, soFar, statisticIds, total, type RawStats } from "./model";
+import { buildModel, capacityCost, FIVE, fetchStarts, historySpan, HOUR, liveValues, priceScale, relative, soFar, statisticIds, total, type RawStats } from "./model";
 import { midnight, partsOf } from "./time";
 import type { Config, Device, Source } from "./types";
 
@@ -119,6 +119,31 @@ describe("model", () => {
   it("compares the 31st with a whole shorter month", () => {
     expect(soFar(Array(30).fill(2), { key: "2026-12", day: 31, part: 0.5 })).toBe(60);
     expect(soFar(Array(31).fill(2), { key: "2026-12", day: 31, part: 0.5 })).toBe(61);
+  });
+  it("prices gas, water and earlier months, each day at its own price", () => {
+    const p = config({ sources: [
+      source({ energy_entity: "day", price_entity: "spot", export_energy_entity: "back", export_price: 0.05 }),
+      source({ id: "g", kind: "gas", energy_entity: "gas", price: 1.2 }), source({ id: "w", kind: "water", energy_entity: "water" }),
+    ] });
+    // In cents: 30 in November, 20 in every other month.
+    const spot = (ts: number) => (partsOf(ts, TZ).month === 11 ? 30 : 20);
+    const y = buildModel(p, stats(NOW, { day: { change: () => 1 }, back: { change: () => 0.5 }, gas: { change: () => 0.1 }, water: { change: () => 0.1 }, spot: { mean: spot } }, historySpan(NOW, TZ).from),
+      NOW, TZ, "december", () => null, () => 0.01);
+    expect(y.money.month.gas).toBeCloseTo(0.12 * (25 * 24 + 16.5));
+    expect(y.costs.month.water).toBeNull();
+    // The running hour has no price of its own yet and takes today's average.
+    expect(total(y.costs.month.import!)).toBeCloseTo(0.2 * (25 * 24 + 16.5));
+    expect(total(y.months[0].costs.import!)).toBeCloseTo(0.3 * 720);
+    expect(total(y.months[0].costs.export!)).toBeCloseTo(0.025 * 720);
+    expect(total(y.months[2].costs.gas!)).toBeCloseTo(0.12 * 720);
+  });
+  it("reads the unit of a price, and counts the capacity tariff", () => {
+    expect(["EUR/kWh", "EUR/MWh", "ct/kWh", "EUR/m³", "EUR/L", undefined].map(priceScale)).toEqual([1, 0.001, 0.01, 1, 1000, 1]);
+    const s = { peak_min_w: 2500, capacity_price_kw_year: 48 } as Config["settings"];
+    expect(capacityCost(6000, s)).toBeCloseTo(24);
+    expect(capacityCost(1000, s)).toBeCloseTo(10);
+    expect(capacityCost(null, s)).toBeNull();
+    expect(capacityCost(6000, { ...s, capacity_price_kw_year: null })).toBeNull();
   });
   it("asks for exactly the linked statistics", () => {
     expect(statisticIds(c).sort()).toEqual(["back", "day", "dev", "night", "sun", "watt"]);

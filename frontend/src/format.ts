@@ -28,6 +28,14 @@ export const money = (v: number | null | undefined): string => {
     return `${CURRENCY} ${num(v, 2)}`;
   }
 };
+/** A price per kWh or m³, with up to four decimals. */
+export const unitPrice = (v: number): string => {
+  try {
+    return v.toLocaleString(LOCALE, { style: "currency", currency: CURRENCY, maximumFractionDigits: 4 });
+  } catch {
+    return `${CURRENCY} ${num(v, 4)}`;
+  }
+};
 export const currencySymbol = (): string => {
   try {
     return new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY }).formatToParts(0).find((p) => p.type === "currency")!.value;

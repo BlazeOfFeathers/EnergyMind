@@ -5,7 +5,7 @@ export interface Hass {
   states: Record<string, HassState>;
   config: { time_zone: string; currency: string };
   user?: { is_admin: boolean };
-  entities?: Record<string, { device_id?: string | null }>;
+  entities?: Record<string, { device_id?: string | null; platform?: string; translation_key?: string }>;
   connection: {
     sendMessagePromise<T = any>(msg: Record<string, any>): Promise<T>;
     subscribeMessage<T = any>(cb: (msg: T) => void, msg: Record<string, any>): Promise<() => void>;
@@ -29,7 +29,7 @@ export interface Phase {
 export interface Device {
   id: string; name: string; icon: string; power_entity: string | null; energy_entity: string | null; parent_id: string | null;
 }
-export interface Settings { fuse_a: number | null; month_peak_entity: string | null; peak_min_w: number; default_range: Range }
+export interface Settings { fuse_a: number | null; month_peak_entity: string | null; peak_min_w: number; capacity_price_kw_year: number | null; default_range: Range }
 
 export interface Live {
   quarter_w: number | null; projected_w: number | null; quarter_start: number;
