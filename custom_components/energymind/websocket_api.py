@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 
 from .const import COLLECTIONS, DEFAULT_SETTINGS, DEFAULTS, DOMAIN, KINDS, VERSION
 from .coordinator import EnergyMindCoordinator
+from .notifier import async_send, test_message
 
 
 def _coordinator(hass: HomeAssistant, connection, msg) -> EnergyMindCoordinator | None:
@@ -130,6 +131,16 @@ async def ws_peaks_set(hass: HomeAssistant, connection, msg) -> None:
         await _done(coordinator, connection, msg)
 
 
+@websocket_api.websocket_command({vol.Required("type"): "energymind/notify/test"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_notify_test(hass: HomeAssistant, connection, msg) -> None:
+    if coordinator := _coordinator(hass, connection, msg):
+        settings = coordinator.store.settings
+        sent = await async_send(hass, settings, test_message(hass, settings))
+        connection.send_result(msg["id"], {"sent": sent})
+
+
 @callback
 def async_register_websocket_commands(hass: HomeAssistant) -> None:
     for command in (
@@ -140,5 +151,6 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         ws_items_delete,
         ws_items_reorder,
         ws_peaks_set,
+        ws_notify_test,
     ):
         websocket_api.async_register_command(hass, command)

@@ -70,6 +70,9 @@ export class EmOverview extends LitElement {
       .devs small { display: block; font-size: 12px; font-weight: 400; color: var(--secondary-text-color); }
       .disc { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--em-fill); color: var(--secondary-text-color); --mdc-icon-size: 20px; }
       .disc.on { background: color-mix(in srgb, var(--em-grid) 22%, transparent); color: var(--em-grid-text); }
+      .disc.go { background: color-mix(in srgb, var(--em-solar) 26%, transparent); color: color-mix(in srgb, var(--em-solar) 60%, var(--primary-text-color)); }
+      .tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px 24px; }
+      .tip { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 1.4; }
       .share { display: flex; align-items: center; gap: 10px; min-width: 100px; }
       .share span { flex: none; width: 40px; }
       .devs tfoot th { padding-left: 56px; }
@@ -358,6 +361,20 @@ export class EmOverview extends LitElement {
       @value-changed=${this._wantMonth}></em-costs>`;
   }
 
+  /** The appliances you want to hear about, and what each one is waiting for. */
+  private _tips() {
+    const advice = this.live?.advice ?? {};
+    const list = this.config.devices.filter((d) => advice[d.id]);
+    if (!list.length) return nothing;
+    return html`<section class="card pad"><h2>${t("tip.title")}</h2><div class="tips">${list.map((d) => {
+      const a = advice[d.id];
+      const good = a.state.startsWith("good");
+      const need = (a.need_w * (this.config.settings.advice_solar_pct ?? 80)) / 100;
+      return html`<div class="tip"><span class="disc ${good ? "go" : a.state === "running" ? "on" : ""}"><ha-icon .icon=${deviceIcon(d)}></ha-icon></span>
+        <div><div class="strong">${d.name}</div><div class=${good ? "strong" : "muted"}>${t(`tip.${a.state}`, { free: watts(a.surplus_w ?? 0), need: watts(need) })}</div></div></div>`;
+    })}</div></section>`;
+  }
+
   private _wantMonth = (e: CustomEvent) => { if (e.detail.value === "month") this._monthView(); };
 
   render() {
@@ -368,6 +385,7 @@ export class EmOverview extends LitElement {
       <div class="row" style="--min:340px" @value-changed=${this._wantMonth}>${electric ? this._electricity(l) : nothing}${this._volume("gas")}${this._volume("water")}</div>
       ${electric ? html`<div class="row" style="--min:520px">
         <em-flow .live=${l} .devices=${this.config.devices} .solar=${this._of("solar").length > 0} .grid=${this._of("grid").length > 0}></em-flow>${this._use()}</div>` : nothing}
+      ${this._tips()}
       ${this._costs()}
       <div class="row" style="--min:480px">${this._peak()}${this._phases(l)}</div>
       ${this._devices(l)}`;

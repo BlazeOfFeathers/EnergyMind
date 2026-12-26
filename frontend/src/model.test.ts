@@ -10,7 +10,7 @@ const source = (x: Partial<Source>): Source => ({
   id: x.energy_entity ?? x.kind ?? "s", kind: "grid", name: "", icon: "", power_entity: null, power_inverted: false, export_power_entity: null, energy_entity: null,
   export_energy_entity: null, price: null, price_entity: null, export_price: null, export_price_entity: null, ...x,
 });
-const device = (x: Partial<Device>): Device => ({ id: "d", name: "", icon: "", power_entity: null, energy_entity: null, parent_id: null, ...x });
+const device = (x: Partial<Device>): Device => ({ id: "d", name: "", icon: "", power_entity: null, energy_entity: null, parent_id: null, advice: false, advice_power_w: 2000, advice_every_days: 1, ...x });
 const config = (x: Partial<Config>): Config => ({ sources: [], phases: [], devices: [], settings: { fuse_a: null, month_peak_entity: null, peak_min_w: 2500 }, ...x }) as Config;
 
 /** Statistics as Home Assistant gives them, from a function kWh(ts) per hour. */

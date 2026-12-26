@@ -7,7 +7,7 @@ from unittest.mock import patch
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.energymind.const import DOMAIN
 
@@ -127,6 +127,7 @@ async def test_peaks_and_settings(hass: HomeAssistant, hass_ws_client, entry) ->
         {"type": "energymind/items/delete", "collection": "devices", "item_id": "x"},
         {"type": "energymind/items/reorder", "collection": "devices", "order": []},
         {"type": "energymind/peaks/set", "month": "2026-01", "w": 7400},
+        {"type": "energymind/notify/test"},
     ],
     ids=lambda command: command["type"],
 )
@@ -138,6 +139,30 @@ async def test_only_an_admin_can_change(
     response = await call(client, **command)
     assert response["error"]["code"] == "unauthorized"
     assert (await call(client, type="energymind/config"))["result"] == before
+
+
+async def test_a_phone_hears_about_the_sun(hass: HomeAssistant, hass_ws_client, entry, freezer) -> None:
+    client = await hass_ws_client(hass)
+    calls = async_mock_service(hass, "notify", "mobile_app_phone")
+    await hass.config.async_set_time_zone("Europe/Brussels")
+    freezer.move_to("2026-06-10T10:00:00+00:00")
+    hass.states.async_set("sensor.grid", "-2500", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.fridge", "1", {"unit_of_measurement": "W"})
+    await call(client, type="energymind/settings/save", settings={"notify_services": ["notify.mobile_app_phone", "notify.gone"], "notify_language": "nl-BE"})
+    await save(client, "sources", {"kind": "grid", "power_entity": "sensor.grid"})
+    config = await save(client, "devices", {"name": "Vaatwasser", "power_entity": "sensor.fridge", "advice": True})
+    device = config["devices"][0]["id"]
+    assert (await call(client, type="energymind/notify/test"))["result"] == {"sent": 1}
+    assert calls.pop().data["title"] == "EnergyMind"
+    coordinator = hass.data[DOMAIN]["coordinator"]
+    for _ in range(70):
+        freezer.tick(10)
+        await coordinator.async_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(calls) == 1  # once, however long the sun shines
+    assert calls[0].data["title"] == "Vaatwasser aanzetten?"
+    assert "2,5 kW" in calls[0].data["message"]
+    assert coordinator.data["advice"][device]["state"] == "good_sun"
 
 
 async def test_everyone_can_watch_live(hass: HomeAssistant, hass_ws_client, hass_read_only_access_token, entry) -> None:

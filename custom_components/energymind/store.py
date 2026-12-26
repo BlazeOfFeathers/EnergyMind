@@ -40,9 +40,10 @@ def normalize(collection: str, data: dict[str, Any], existing: dict[str, Any] | 
 class EnergyMindStore:
     def __init__(self, hass: HomeAssistant) -> None:
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self.settings: dict[str, Any] = dict(DEFAULT_SETTINGS)
+        self.settings: dict[str, Any] = copy.deepcopy(DEFAULT_SETTINGS)
         self.items: dict[str, list[dict[str, Any]]] = {name: [] for name in COLLECTIONS}
         self.peak: dict[str, Any] = {}
+        self.advice: dict[str, Any] = {}
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -50,14 +51,17 @@ class EnergyMindStore:
         for name in COLLECTIONS:
             self.items[name] = [normalize(name, item) for item in data.get(name, [])]
         self.peak = data.get("peak", {})
+        self.advice = data.get("advice", {})
 
     def _apply_settings(self, changes: dict[str, Any]) -> None:
         self.settings.update({k: v for k, v in changes.items() if k in DEFAULT_SETTINGS})
         if self.settings["default_range"] not in RANGES:
             self.settings["default_range"] = DEFAULT_SETTINGS["default_range"]
+        targets = self.settings["notify_services"]
+        self.settings["notify_services"] = [str(x) for x in targets] if isinstance(targets, list) else []
 
     def _data(self) -> dict[str, Any]:
-        return {"settings": self.settings, **self.items, "peak": self.peak}
+        return {"settings": self.settings, **self.items, "peak": self.peak, "advice": self.advice}
 
     async def async_save(self) -> None:
         await self._store.async_save(self._data())

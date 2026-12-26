@@ -9,6 +9,7 @@
 - **Verbruik en zonne-energie**: per 5 minuten, per uur of per dag, met wat de zon dekte en wat je terugleverde.
 - **Maanden vergelijken**: in de maandweergave vergelijk je met elke maand van het afgelopen jaar, voor het huis, gas, water en elk apparaat.
 - **Kosten**: wat stroom, gas en water kosten, vandaag, deze maand en tegenover een vorige maand, met de vergoeding voor teruglevering en het capaciteitstarief.
+- **Slimme meldingen**: een bericht op je gsm als het een goed moment is om de vaatwasser, wasmachine of droogkast te starten.
 - **Piekvermogen**: het lopende kwartier, de maandpiek en het gemiddelde van de laatste 12 maanden (capaciteitstarief).
 - **Fasen**: stroom, vermogen en spanning per fase, en welke het zwaarst belast is.
 - **Apparaten**: verbruik, kosten en aandeel. Wat je niet apart meet, verschijnt als *niet gemeten*.
@@ -60,6 +61,21 @@ Bij *Instellingen → Prijzen en kosten* geef je elke meter een prijs per kWh of
 Bij de apparaten staat het hele verbruik aan je gemiddelde stroomprijs, ook het deel dat van de zon kwam. Dat totaal kan dus hoger zijn dan de kost van het net.
 
 Vaste vergoedingen van je leverancier zitten er niet in.
+
+## Slimme meldingen
+
+Bij *Instellingen → Slimme meldingen* kies je welke toestellen meedoen en wie de meldingen krijgt (de Home Assistant-app op je gsm). EnergyMind geeft alleen advies en schakelt niets. Een toestel heeft een vermogenssensor nodig, zodat EnergyMind ziet of het al draait.
+
+Het is een goed moment als:
+
+- het zonne-overschot van de laatste tien minuten minstens 80% van het vermogen van het toestel dekt (aan te passen), of een kWh hoogstens de prijs kost die je instelt;
+- starten je maandpiek niet kan verhogen;
+- het tussen 8 en 21 uur is (aan te passen);
+- het toestel vandaag nog niet draaide.
+
+Je krijgt hoogstens één melding per toestel per dag. Is er niet genoeg zon voor twee toestellen, dan krijgt het bovenste in je lijst voorrang. EnergyMind weet niet of er was of vaat klaarstaat.
+
+Stuurt [SolarMind](https://github.com/BlazeOfFeathers/SolarMind) je boiler of laadpaal, kies dan zijn sensor voor het overschot. Anders lijkt er geen zon over te zijn terwijl die naar je boiler of auto gaat.
 
 ## Maandpiek
 

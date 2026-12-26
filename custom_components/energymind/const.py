@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 DOMAIN = "energymind"
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 PLATFORMS = ["sensor"]
 
 STORAGE_KEY = DOMAIN
@@ -55,6 +55,9 @@ DEFAULT_DEVICE: dict[str, Any] = {
     "power_entity": None,
     "energy_entity": None,
     "parent_id": None,  # measured behind another device: not counted twice
+    "advice": False,  # tell when it is a good moment to start it
+    "advice_power_w": 2000,  # what it takes while heating
+    "advice_every_days": 1,  # stay quiet this many days after it ran
 }
 
 DEFAULTS: dict[str, dict[str, Any]] = {
@@ -71,4 +74,13 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "peak_min_w": 2500,  # a month counts for at least this much in the capacity tariff
     "capacity_price_kw_year": None,  # capacity tariff: price per kW of the monthly peak, per year
     "default_range": "day",  # what the charts show when the panel opens
+    # Suggestions to start an appliance (advice.py)
+    "notify_services": [],
+    "notify_language": None,  # of whoever chose the phones; None: the language of Home Assistant
+    "surplus_entity": None,  # None: what the grid meter returns
+    "advice_solar_pct": 80,  # the sun has to cover this much of the appliance
+    "advice_price": None,  # also when a kWh costs this or less
+    "advice_peak": True,  # never when it would raise the monthly peak
+    "advice_from": "08:00",
+    "advice_until": "21:00",
 }

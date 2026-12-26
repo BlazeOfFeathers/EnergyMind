@@ -12,6 +12,7 @@ export const deleteItem = (hass: Hass, collection: Collection, item_id: string) 
 export const reorder = (hass: Hass, collection: Collection, order: string[]) =>
   send(hass, "energymind/items/reorder", { collection, order });
 export const setPeak = (hass: Hass, month: string, w: number | null) => send(hass, "energymind/peaks/set", { month, w });
+export const testNotification = (hass: Hass) => send<{ sent: number }>(hass, "energymind/notify/test");
 export const subscribeLive = (hass: Hass, cb: (live: Live) => void) =>
   hass.connection.subscribeMessage<Live>(cb, { type: "energymind/subscribe" });
 
