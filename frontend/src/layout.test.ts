@@ -17,8 +17,8 @@ describe("the cards of the overview", () => {
     expect(order).toHaveLength(usual.length);
   });
   it("move to the place of another card, both ways", () => {
-    expect(moveCard(["gas", "water", "flow", "use"], "gas", "flow")).toEqual(["water", "flow", "gas", "use"]);
-    expect(moveCard(["gas", "water", "flow", "use"], "use", "water")).toEqual(["gas", "use", "water", "flow"]);
+    expect(moveCard(["gas", "water", "flow", "peak"], "gas", "flow")).toEqual(["water", "flow", "gas", "peak"]);
+    expect(moveCard(["gas", "water", "flow", "peak"], "peak", "water")).toEqual(["gas", "peak", "water", "flow"]);
   });
   it("open on their own view, else on the default one", () => {
     expect(cardView("gas", { card_views: { gas: "month" }, default_range: "day" })).toBe("month");

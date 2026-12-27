@@ -4,9 +4,9 @@
 
 ## Wat je ziet
 
-- **Elektriciteit, gas en water**: nu, vandaag en deze maand, vergeleken met de laatste zeven dagen en met vorige maand.
+- **Elektriciteit**: per 5 minuten, per uur of per dag, met wat van het net en van de zon kwam en wat je terugleverde.
+- **Gas en water**: een staafgrafiek van het laatste uur, vandaag of deze maand, vergeleken met de laatste zeven dagen en met vorige maand.
 - **Energiestroom**: wat er nu van het net en de zon komt, en welke apparaten het verbruiken.
-- **Verbruik en zonne-energie**: per 5 minuten, per uur of per dag, met wat de zon dekte en wat je terugleverde.
 - **Maanden vergelijken**: in de maandweergave vergelijk je met elke maand van het afgelopen jaar, voor het huis, gas, water en elk apparaat.
 - **Kosten**: wat stroom, gas en water kosten, vandaag, deze maand en tegenover een vorige maand, met de vergoeding voor teruglevering en het capaciteitstarief.
 - **Slimme meldingen**: een bericht op je gsm als het een goed moment is om de vaatwasser, wasmachine of droogkast te starten.

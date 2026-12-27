@@ -9,7 +9,7 @@ import { cardStyles, tableStyles, tokens } from "../styles/tokens";
 import type { Config, Hass, Kind, Live, Range } from "../types";
 import { deviceIcon, KIND_ICONS } from "./icons";
 import "./em-bars";
-import { rangeOptions } from "./em-carrier";
+import { rangeOptions, type Chart } from "./em-carrier";
 import "./em-flow";
 import { hasPrices, monthTotal } from "./em-costs";
 import "./em-month-select";
@@ -69,7 +69,7 @@ export class EmOverview extends LitElement {
       .legend > div { display: grid; grid-template-columns: 11px auto; column-gap: 8px; align-items: center; font-size: 14px; }
       .legend i { width: 11px; height: 11px; border-radius: 3px; }
       .legend b { grid-column: 2; font-size: 18px; font-weight: 500; }
-      .legend .main b { font-size: 34px; font-weight: 300; line-height: 1.15; }
+      .past { display: flex; flex-direction: column; gap: 14px; }
       em-bars { flex: 1; }
       .facts { display: flex; flex-wrap: wrap; gap: 16px 24px; }
       .facts > div { flex: 1 1 140px; font-size: 14px; }
@@ -277,18 +277,39 @@ export class EmOverview extends LitElement {
 
   private _electricity(l: LiveValues) {
     const m = this.model;
+    const r = this._range("electricity");
+    const sum = m?.totals[r];
+    const part = (color: string, label: string, v: number) => html`<div><i style="background:${color}"></i><span class="muted">${label}</span><b>${kwh(v)}</b></div>`;
     const elapsed = m?.ranges.day.house.filter((v) => v !== null).length ?? 0;
     const day = m?.totals.day.house ?? null;
     return html`<em-carrier .name=${t("electricity")} icon="mdi:lightning-bolt" color="var(--em-grid)" .status=${this._status(l)}
       .now=${power(l.house)} .day=${kwh(day)} .month=${kwh(m?.totals.month.house)} .dayCost=${this._cost(m?.money.day.cost)} .monthCost=${this._cost(m?.money.month.cost)}
       .average=${day !== null && elapsed ? watts((day / Math.max(0.5, elapsed - 1 + (Date.now() % 3_600_000) / 3_600_000)) * 1000) : ""}
-      .values=${this._values("house")} .compare=${{ day: m?.compare.day.house ?? null, month: this._ratio(m?.totals.month.house, this._other?.house) }}
-      .other=${this._other?.house ?? []} .months=${this._choices} .picked=${this._other?.key ?? ""} .range=${this._range("electricity")}></em-carrier>`;
+      .compare=${{ day: m?.compare.day.house ?? null, month: null }} .chart=${this._use(r)}
+      .months=${this._choices} .picked=${this._other?.key ?? ""} .range=${r}>
+      ${m?.hasSun && sum ? html`<div class="legend" slot="parts">
+        ${part("var(--em-grid)", t("use.grid"), sum.import)}${part("var(--em-solar)", t("use.solar"), sum.solarUsed)}${part("var(--em-export)", t("use.export"), sum.export)}</div>` : nothing}
+      ${r === "month" ? html`<div slot="parts">${this._soFar()}</div><div class="past" slot="past">${this._past()}</div>` : nothing}</em-carrier>`;
   }
 
-  private _values(key: "house" | "gas" | "water"): Record<Range, Values> {
-    const r = this.model?.ranges;
-    return { now: r?.now[key] ?? [], day: r?.day[key] ?? [], month: r?.month[key] ?? [] };
+  /** What the house used, from the sun and from the grid, with what went back below it. */
+  private _use(r: Range): Chart | undefined {
+    const m = this.model;
+    if (!m) return undefined;
+    const s = m.ranges[r];
+    const sum = m.totals[r];
+    const now = r === "now";
+    const scale = (v: Values) => (now ? v.map((x) => (x === null ? null : x * 12)) : v);
+    const other = r === "month" ? this._other : null;
+    const pct = sum.house > 0 ? `${num((sum.solarUsed / sum.house) * 100)}%` : "0%";
+    return {
+      buckets: s.buckets, unit: now ? "kW" : "kWh", summary: m.hasSun ? t(`use.covered.${r}`, { pct }) : "",
+      ghost: other ? { name: this._name(other.key), values: other.house } : undefined,
+      stacks: m.hasSun
+        ? [{ name: t("use.solar"), color: "var(--em-solar)", values: scale(s.solarUsed) }, { name: t("use.grid"), color: "var(--em-grid)", values: scale(s.import) }]
+        : [{ name: t("use.total"), color: "var(--em-grid)", values: scale(s.house) }],
+      below: m.hasSun ? { name: t("use.export"), color: "var(--em-export)", values: scale(s.export) } : undefined,
+    };
   }
 
   private _volume(kind: "gas" | "water") {
@@ -306,8 +327,24 @@ export class EmOverview extends LitElement {
     const active = (flow ?? hour ?? 0) > 0;
     return html`<em-carrier .name=${t(kind)} .icon=${KIND_ICONS[kind]} color="var(--em-${kind})" .active=${active} .status=${t(active ? "in_use" : "idle")}
       .now=${[value, per ?? ""]} .nowLabel=${flow === null ? t("last_hour") : ""} .day=${show(m?.totals.day[kind])} .month=${show(m?.totals.month[kind])} .dayCost=${this._cost(m?.money.day[kind])} .monthCost=${this._cost(m?.money.month[kind])}
-      .values=${this._values(kind)} .compare=${{ day: m?.compare.day[kind] ?? null, month: this._ratio(m?.totals.month[kind], this._other?.[kind]) }}
-      .other=${this._other?.[kind] ?? []} .months=${this._choices} .picked=${this._other?.key ?? ""} .range=${this._range(kind)}></em-carrier>`;
+      .chart=${this._volumeChart(kind, inKwh)} .compare=${{ day: m?.compare.day[kind] ?? null, month: this._ratio(m?.totals.month[kind], this._other?.[kind]) }}
+      .months=${this._choices} .picked=${this._other?.key ?? ""} .range=${this._range(kind)}></em-carrier>`;
+  }
+
+  private _volumeChart(kind: "gas" | "water", inKwh: boolean): Chart | undefined {
+    const m = this.model;
+    if (!m) return undefined;
+    const r = this._range(kind);
+    const other = r === "month" ? this._other : null;
+    const mine = m.ranges[r][kind];
+    // Water in litres, as long as no bar reaches a cubic metre.
+    const litres = kind === "water" && [...mine, ...(other?.water ?? [])].every((v) => (v ?? 0) < 1);
+    const scale = (v: Values) => (litres ? v.map((x) => (x === null ? null : x * 1000)) : v);
+    return {
+      buckets: m.ranges[r].buckets, unit: inKwh ? "kWh" : litres ? "l" : "m³", decimals: litres ? 0 : undefined, light: true,
+      stacks: [{ name: t(kind), color: `var(--em-${kind})`, values: scale(mine) }],
+      ghost: other ? { name: this._name(other.key), values: scale(other[kind]) } : undefined,
+    };
   }
 
   private _chips(l: LiveValues) {
@@ -323,35 +360,6 @@ export class EmOverview extends LitElement {
       ${m && hasPrices(m, this.config) ? chip("mdi:cash", t("chip.cost"), money(monthTotal(m, this.config, this.live))) : nothing}
       ${m && m.money.month.saved !== null ? chip("mdi:piggy-bank-outline", t("chip.saved"), money(m.money.month.saved)) : nothing}
     </div>`;
-  }
-
-  private _use() {
-    const m = this.model;
-    const r = this._range("use");
-    const s = m?.ranges[r];
-    const sum = m?.totals[r];
-    const now = r === "now";
-    const scale = (v: Values) => (now ? v.map((x) => (x === null ? null : x * 12)) : v);
-    const solar = !!m?.hasSun;
-    const item = (color: string, label: string, v: number | undefined, main = false) => html`<div class=${main ? "main" : ""}><i style="background:${color}"></i><span class="muted">${label}</span><b>${kwh(v)}</b></div>`;
-    const pct = sum && sum.house > 0 ? `${num((sum.solarUsed / sum.house) * 100)}%` : "0%";
-    const fromGrid = s ? s.import : [];
-    const month = r === "month";
-    const other = month ? this._other : null;
-    return html`<section class="card pad" aria-label=${t("use.title")}>
-      <div class="head"><h2>${t(solar ? "use.title_solar" : "use.title")}</h2>
-        <div class="pickers">${month ? this._monthSelect() : nothing}<em-segmented .options=${rangeOptions()} .value=${r}></em-segmented></div></div>
-      <div class="legend">
-        ${item("var(--primary-text-color)", t("use.total"), sum?.house, true)}
-        ${solar ? [item("var(--em-grid)", t("use.grid"), sum?.import), item("var(--em-solar)", t("use.solar"), sum?.solarUsed), item("var(--em-export)", t("use.export"), sum?.export)] : nothing}
-      </div>
-      ${month ? this._soFar() : nothing}
-      ${s ? html`<em-bars .buckets=${s.buckets} .ghost=${other ? { name: this._name(other.key), values: other.house } : undefined} .unit=${now ? "kW" : "kWh"} .summary=${solar ? t(`use.covered.${r}`, { pct }) : ""}
-        .stacks=${solar ? [{ name: t("use.solar"), color: "var(--em-solar)", values: scale(s.solarUsed) }, { name: t("use.grid"), color: "var(--em-grid)", values: scale(fromGrid) }]
-          : [{ name: t("use.total"), color: "var(--em-grid)", values: scale(s.house) }]}
-        .below=${solar ? { name: t("use.export"), color: "var(--em-export)", values: scale(s.export) } : undefined}></em-bars>` : nothing}
-      ${month ? this._past() : nothing}
-    </section>`;
   }
 
   private _peak() {
@@ -538,7 +546,6 @@ export class EmOverview extends LitElement {
       case "electricity": return electric ? this._electricity(l) : nothing;
       case "gas": case "water": return this._volume(id);
       case "flow": return electric ? this._flow(l) : nothing;
-      case "use": return electric ? this._use() : nothing;
       case "tips": return this._tips();
       case "costs": return this._costs();
       case "peak": return this._peak();
@@ -551,7 +558,6 @@ export class EmOverview extends LitElement {
     switch (id) {
       case "electricity": case "gas": case "water": return t(id);
       case "flow": return t("flow.title");
-      case "use": return t(this.model?.hasSun ? "use.title_solar" : "use.title");
       case "tips": return t("tip.title");
       case "costs": return t("cost.title");
       case "peak": return t("peak.title");

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 DOMAIN = "energymind"
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 PLATFORMS = ["sensor"]
 
 STORAGE_KEY = DOMAIN
@@ -68,7 +68,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
 
 RANGES = ["now", "day", "month"]
 # The cards of the overview, in their usual order.
-CARDS = ["electricity", "gas", "water", "flow", "use", "tips", "costs", "peak", "phases", "devices"]
+CARDS = ["electricity", "flow", "gas", "water", "tips", "costs", "peak", "phases", "devices"]
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "fuse_a": None,  # main fuse per phase
