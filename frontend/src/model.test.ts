@@ -137,6 +137,14 @@ describe("model", () => {
     expect(total(y.months[0].costs.export!)).toBeCloseTo(0.025 * 720);
     expect(total(y.months[2].costs.gas!)).toBeCloseTo(0.12 * 720);
   });
+  it("compares the solar yield with usual and with an earlier month", () => {
+    const p = config({ sources: [source({ energy_entity: "grid" }), source({ id: "z", kind: "solar", energy_entity: "sun" })] });
+    const sun = (ts: number) => (partsOf(ts, TZ).month === 11 ? 2 : 1);
+    const y = buildModel(p, stats(NOW, { grid: { change: () => 1 }, sun: { change: sun } }, historySpan(NOW, TZ).from), NOW, TZ, "december", () => null);
+    expect(total(y.months[0].solar)).toBeCloseTo(2 * 720);
+    expect(relative(y.totals.month.solar, soFar(y.months[0].solar, y.today))).toBeCloseTo(-0.5);
+    expect(y.compare.day.solar).toBeCloseTo(0);
+  });
   it("reads the unit of a price, and counts the capacity tariff", () => {
     expect(["EUR/kWh", "EUR/MWh", "ct/kWh", "EUR/m³", "EUR/L", undefined].map(priceScale)).toEqual([1, 0.001, 0.01, 1, 1000, 1]);
     const s = { peak_min_w: 2500, capacity_price_kw_year: 48 } as Config["settings"];

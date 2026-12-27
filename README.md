@@ -5,7 +5,7 @@
 ## Wat je ziet
 
 - **Elektriciteit**: per 5 minuten, per uur of per dag, met wat van het net en van de zon kwam en wat je terugleverde.
-- **Gas en water**: een staafgrafiek van het laatste uur, vandaag of deze maand, vergeleken met de laatste zeven dagen en met vorige maand.
+- **Zonneproductie, gas en water**: elk een staafgrafiek van het laatste uur, vandaag of deze maand, vergeleken met de laatste zeven dagen en met vorige maand.
 - **Energiestroom**: wat er nu van het net en de zon komt, en welke apparaten het verbruiken.
 - **Maanden vergelijken**: in de maandweergave vergelijk je met elke maand van het afgelopen jaar, voor het huis, gas, water en elk apparaat.
 - **Kosten**: wat stroom, gas en water kosten, vandaag, deze maand en tegenover een vorige maand, met de vergoeding voor teruglevering en het capaciteitstarief.

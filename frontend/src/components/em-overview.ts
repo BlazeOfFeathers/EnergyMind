@@ -312,6 +312,24 @@ export class EmOverview extends LitElement {
     };
   }
 
+  /** What the panels yield, whether the house used it or it went back. */
+  private _solar(l: LiveValues) {
+    if (!this._of("solar").length) return nothing;
+    const m = this.model;
+    const r = this._range("solar");
+    const other = r === "month" ? this._other : null;
+    const active = l.solar >= 1;
+    const chart: Chart | undefined = !m ? undefined : {
+      buckets: m.ranges[r].buckets, unit: r === "now" ? "kW" : "kWh", light: true,
+      stacks: [{ name: t("solar.title"), color: "var(--em-solar)", values: m.ranges[r].solar.map((v) => (v === null || r !== "now" ? v : v * 12)) }],
+      ghost: other ? { name: this._name(other.key), values: other.solar } : undefined,
+    };
+    return html`<em-carrier .name=${t("solar.title")} .icon=${KIND_ICONS.solar} color="var(--em-solar)" .active=${active} .status=${t(active ? "solar.active" : "solar.idle")}
+      .now=${power(l.solar)} .day=${kwh(m?.totals.day.solar)} .month=${kwh(m?.totals.month.solar)}
+      .chart=${chart} .compare=${{ day: m?.compare.day.solar ?? null, month: this._ratio(m?.totals.month.solar, this._other?.solar) }}
+      .months=${this._choices} .picked=${this._other?.key ?? ""} .range=${r}></em-carrier>`;
+  }
+
   private _volume(kind: "gas" | "water") {
     const sources = this._of(kind);
     if (!sources.length) return nothing;
@@ -544,6 +562,7 @@ export class EmOverview extends LitElement {
     const electric = this._of("grid").length > 0 || this._of("solar").length > 0 || this.config.devices.length > 0;
     switch (id) {
       case "electricity": return electric ? this._electricity(l) : nothing;
+      case "solar": return this._solar(l);
       case "gas": case "water": return this._volume(id);
       case "flow": return electric ? this._flow(l) : nothing;
       case "tips": return this._tips();
@@ -557,6 +576,7 @@ export class EmOverview extends LitElement {
   private _title(id: Card): string {
     switch (id) {
       case "electricity": case "gas": case "water": return t(id);
+      case "solar": return t("solar.title");
       case "flow": return t("flow.title");
       case "tips": return t("tip.title");
       case "costs": return t("cost.title");

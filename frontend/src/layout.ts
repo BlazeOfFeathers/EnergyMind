@@ -1,13 +1,14 @@
 /** Which cards the overview has, in what order, and what each one shows when it opens. */
 import type { Range, Settings } from "./types";
 
-export type Card = "electricity" | "gas" | "water" | "flow" | "tips" | "costs" | "peak" | "phases" | "devices";
+export type Card = "electricity" | "solar" | "gas" | "water" | "flow" | "tips" | "costs" | "peak" | "phases" | "devices";
 export type Layout = Pick<Settings, "card_order" | "card_views">;
 
 /** In the usual order. Small ones fit three in a row, medium ones two, large ones fill the row. */
 export const CARDS: { id: Card; size: "s" | "m" | "l"; views: Range[] }[] = [
   { id: "electricity", size: "m", views: ["now", "day", "month"] },
   { id: "flow", size: "m", views: ["now", "day", "month"] },
+  { id: "solar", size: "s", views: ["now", "day", "month"] },
   { id: "gas", size: "s", views: ["now", "day", "month"] },
   { id: "water", size: "s", views: ["now", "day", "month"] },
   { id: "tips", size: "l", views: [] },

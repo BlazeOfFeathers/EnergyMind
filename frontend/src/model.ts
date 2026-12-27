@@ -30,11 +30,11 @@ export interface Totals {
 export interface Money { cost: number | null; saved: number | null; perKwh: number | null; gas: number | null; water: number | null }
 /** Money per bucket; null as a whole when no price is set. The export is what you earn. */
 export interface Costs { import: Values | null; export: Values | null; gas: Values | null; water: Values | null }
-export interface Compare { house: number | null; gas: number | null; water: number | null }
+export interface Compare { house: number | null; solar: number | null; gas: number | null; water: number | null }
 /** An earlier month, day by day. Null = nothing recorded that day. */
 export interface Month {
   key: string; // "2026-11"
-  house: Values; gas: Values; water: Values; unmeasured: Values;
+  house: Values; solar: Values; gas: Values; water: Values; unmeasured: Values;
   devices: Record<string, Values>;
   costs: Costs;
 }
@@ -312,6 +312,7 @@ export function buildModel(c: Config, raw: RawStats, now: number, tz: string, mo
     : signed(top.map(plainRef));
   const compareDay: Compare = {
     house: relative(totals.day.house, usualDay(houseRefs)),
+    solar: relative(totals.day.solar, usualDay(signed(solar.map(plainRef)))),
     gas: relative(totals.day.gas, usualDay(signed(of("gas").map(volumeRef)))),
     water: relative(totals.day.water, usualDay(signed(of("water").map(volumeRef)))),
   };
@@ -339,13 +340,13 @@ export function buildModel(c: Config, raw: RawStats, now: number, tz: string, mo
     const returned = recorded(grid.map(exportRef));
     const house = grid.length ? recorded(grid.map(importRef)).map((v, i) => (v === null ? null : v + Math.max(0, (sun[i] ?? 0) - (returned[i] ?? 0)))) : measured;
     return {
-      key: first.toISOString().slice(0, 7), house, devices, unmeasured: zip(house, measured, (h, m) => Math.max(0, h - m)),
+      key: first.toISOString().slice(0, 7), house, solar: sun, devices, unmeasured: zip(house, measured, (h, m) => Math.max(0, h - m)),
       gas: recorded(of("gas").map(volumeRef)), water: recorded(of("water").map(volumeRef)),
       costs: { import: paid(grid, importRef), export: paid(grid, exportRef, true), gas: paid(of("gas"), volumeRef), water: paid(of("water"), volumeRef) },
     };
   };
   const months = Array.from({ length: HISTORY }, (_, i) => month(i + 1))
-    .filter((x) => [x.house, x.gas, x.water].some((v) => v.some((d) => d !== null)));
+    .filter((x) => [x.house, x.solar, x.gas, x.water].some((v) => v.some((d) => d !== null)));
 
   return {
     ranges, totals, costs: allCosts, hasSun: solar.length > 0,
