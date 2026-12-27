@@ -49,6 +49,16 @@ export class EmOverview extends LitElement {
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
       .chip { display: flex; align-items: center; gap: 7px; min-height: 34px; box-sizing: border-box; padding: 5px 14px 5px 10px; border: 1px solid var(--em-border); border-radius: 17px; background: var(--em-surface); font-size: 14px; --mdc-icon-size: 18px; }
       .chip ha-icon { color: var(--secondary-text-color); }
+      /* On a phone: even tiles, the label above the value. Two or three in a row, so that every row is full. */
+      @media (max-width: 600px) {
+        .chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        .chip { grid-column: span 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 2px 5px; padding: 8px; border-radius: var(--em-radius); --mdc-icon-size: 15px; }
+        .chip span { font-size: 12px; line-height: 16px; color: var(--secondary-text-color); }
+        .chip .strong { grid-column: 1 / -1; align-self: end; font-size: 17px; line-height: 22px; color: var(--primary-text-color); white-space: nowrap; }
+        .chip:first-child:nth-last-child(2), .chip:first-child:nth-last-child(2) ~ .chip,
+        .chip:first-child:nth-last-child(4), .chip:first-child:nth-last-child(4) ~ .chip,
+        .chip:first-child:nth-last-child(5) ~ .chip:nth-child(n + 4) { grid-column: span 3; }
+      }
       .cards { position: relative; display: flex; flex-wrap: wrap; gap: 14px; }
       .cell { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; flex: 1 1 100%; }
       .cell.s { flex-basis: min(100%, max(340px, 30%)); }
@@ -376,7 +386,7 @@ export class EmOverview extends LitElement {
       ${this.live?.month_peak_w ? chip("mdi:summit", t("chip.peak"), `${num(this.live.month_peak_w / 1000, 1)} kW`) : nothing}
       ${busiest?.share != null ? chip("mdi:format-columns", busiest.name, t("chip.load", { pct: `${num(busiest.share * 100)}%` })) : nothing}
       ${m && hasPrices(m, this.config) ? chip("mdi:cash", t("chip.cost"), money(monthTotal(m, this.config, this.live))) : nothing}
-      ${m && m.money.month.saved !== null ? chip("mdi:piggy-bank-outline", t("chip.saved"), money(m.money.month.saved)) : nothing}
+      ${m && m.money.month.saved !== null ? chip("mdi:piggy-bank-outline", t("chip.saved"), money(m.money.month.saved), "var(--em-solar)") : nothing}
     </div>`;
   }
 

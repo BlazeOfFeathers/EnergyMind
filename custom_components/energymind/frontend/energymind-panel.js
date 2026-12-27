@@ -707,7 +707,7 @@ const Ti = (e, t) => {
   "chip.peak": "Maandpiek",
   "chip.load": "{pct} belast",
   "chip.cost": "Kosten deze maand",
-  "chip.saved": "Zon bespaart deze maand",
+  "chip.saved": "Bespaard deze maand",
   "cost.title": "Kosten",
   "cost.import": "Stroom van het net",
   "cost.export": "Vergoeding teruglevering",
@@ -960,7 +960,7 @@ const Ti = (e, t) => {
   "chip.peak": "Monthly peak",
   "chip.load": "{pct} loaded",
   "chip.cost": "Costs this month",
-  "chip.saved": "Saved by solar this month",
+  "chip.saved": "Saved this month",
   "cost.title": "Costs",
   "cost.import": "Electricity from the grid",
   "cost.export": "Paid for returned power",
@@ -1924,6 +1924,7 @@ U.styles = [
       .note { padding: 4px 11px; border-radius: 14px; border: 1px solid var(--em-border); }
       em-bars { flex: 1; }
       @media (max-width: 600px) { .row em-segmented { flex: 1 1 100%; } }
+      @media (max-width: 360px) { .now b { font-size: 36px; } }
     `
 ];
 V([
@@ -2456,7 +2457,7 @@ let J = class extends L {
       ${(n = this.live) != null && n.month_peak_w ? s("mdi:summit", a("chip.peak"), `${M(this.live.month_peak_w / 1e3, 1)} kW`) : g}
       ${(i == null ? void 0 : i.share) != null ? s("mdi:format-columns", i.name, a("chip.load", { pct: `${M(i.share * 100)}%` })) : g}
       ${t && Ds(t, this.config) ? s("mdi:cash", a("chip.cost"), re(Js(t, this.config, this.live))) : g}
-      ${t && t.money.month.saved !== null ? s("mdi:piggy-bank-outline", a("chip.saved"), re(t.money.month.saved)) : g}
+      ${t && t.money.month.saved !== null ? s("mdi:piggy-bank-outline", a("chip.saved"), re(t.money.month.saved), "var(--em-solar)") : g}
     </div>`;
   }
   _peak() {
@@ -2676,6 +2677,16 @@ J.styles = [
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
       .chip { display: flex; align-items: center; gap: 7px; min-height: 34px; box-sizing: border-box; padding: 5px 14px 5px 10px; border: 1px solid var(--em-border); border-radius: 17px; background: var(--em-surface); font-size: 14px; --mdc-icon-size: 18px; }
       .chip ha-icon { color: var(--secondary-text-color); }
+      /* On a phone: even tiles, the label above the value. Two or three in a row, so that every row is full. */
+      @media (max-width: 600px) {
+        .chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        .chip { grid-column: span 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 2px 5px; padding: 8px; border-radius: var(--em-radius); --mdc-icon-size: 15px; }
+        .chip span { font-size: 12px; line-height: 16px; color: var(--secondary-text-color); }
+        .chip .strong { grid-column: 1 / -1; align-self: end; font-size: 17px; line-height: 22px; color: var(--primary-text-color); white-space: nowrap; }
+        .chip:first-child:nth-last-child(2), .chip:first-child:nth-last-child(2) ~ .chip,
+        .chip:first-child:nth-last-child(4), .chip:first-child:nth-last-child(4) ~ .chip,
+        .chip:first-child:nth-last-child(5) ~ .chip:nth-child(n + 4) { grid-column: span 3; }
+      }
       .cards { position: relative; display: flex; flex-wrap: wrap; gap: 14px; }
       .cell { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; flex: 1 1 100%; }
       .cell.s { flex-basis: min(100%, max(340px, 30%)); }
@@ -3770,7 +3781,7 @@ let q = class extends L {
       </div>
       ${d`<nav>${["overview", "notifications", ...t ? ["settings"] : []].map((o) => d`<button ?disabled=${this._editing} aria-current=${this._tab === o ? "page" : "false"} @click=${() => this._tab = o}>${a(`tab.${o}`)}</button>`)}</nav>`}</div>
       <main>
-        ${e && e.version !== "0.8.0" ? d`<div class="note"><span>${a("panel.stale")}</span><button class="text" @click=${() => location.reload()}>${a("panel.reload")}</button></div>` : g}
+        ${e && e.version !== "0.8.1" ? d`<div class="note"><span>${a("panel.stale")}</span><button class="text" @click=${() => location.reload()}>${a("panel.reload")}</button></div>` : g}
         ${this._error || this._statsError ? d`<div class="note" role="alert"><span>${this._error || a("panel.no_stats", { error: this._statsError })}</span></div>` : g}
         ${e ? this._tab === "settings" && t ? d`<em-settings .hass=${this.hass} .config=${e} .live=${this._live} .noStats=${this._noStats}
               @saving=${() => this._flash("saving")} @failed=${() => this._flash("error")} @saved=${(o) => {

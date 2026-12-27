@@ -60,6 +60,7 @@ export class EmCarrier extends LitElement {
       .note { padding: 4px 11px; border-radius: 14px; border: 1px solid var(--em-border); }
       em-bars { flex: 1; }
       @media (max-width: 600px) { .row em-segmented { flex: 1 1 100%; } }
+      @media (max-width: 360px) { .now b { font-size: 36px; } }
     `,
   ];
 
