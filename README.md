@@ -42,9 +42,11 @@ Zonder HACS: kopieer `custom_components/energymind` naar `config/custom_componen
 - **Dynamisch tarief**: kies een prijssensor in plaats van een vaste prijs.
 - **Statistieken**: een sensor heeft een `state_class` nodig, anders bewaart Home Assistant geen historiek. In de instellingen zie je welke sensoren dat missen.
 
-## Standaardweergave
+## Indeling en standaardweergave
 
-Bij *Instellingen → Algemeen* kiest een beheerder of de grafieken openen op *Nu*, *Vandaag* of *Maand*. Dat geldt voor alle gebruikers; iedereen kan daarna zelf wisselen.
+Met het potlood rechtsboven op het overzicht verandert een beheerder de volgorde: versleep de kaders, met de muis of met je vinger aan de titelbalk. Per kader kies je of het opent op *Nu*, *Vandaag* of *Maand*. Het grote cijfer toont dan die periode. De indeling geldt voor alle gebruikers.
+
+Bij *Instellingen → Algemeen* kiest een beheerder of de grafieken openen op *Nu*, *Vandaag* of *Maand*, voor elk kader waarvoor niets anders gekozen is. Iedereen kan daarna zelf wisselen.
 
 ## Maanden vergelijken
 

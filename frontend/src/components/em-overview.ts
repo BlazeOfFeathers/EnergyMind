@@ -1,7 +1,9 @@
 import { LitElement, css, html, nothing } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { customElement, property, query, state } from "lit/decorators.js";
+import { repeat } from "lit/directives/repeat.js";
 import { change, currencySymbol, energyDigits, kwh, locale, money, monthName, num, power, volume, watts } from "../format";
 import { t } from "../i18n";
+import { cardOrder, CARDS, cardView, moveCard, type Card, type Layout } from "../layout";
 import { liveValues, relative, soFar, stateNumber, total, type LiveValues, type Model, type Month, type Values } from "../model";
 import { cardStyles, tableStyles, tokens } from "../styles/tokens";
 import type { Config, Hass, Kind, Live, Range } from "../types";
@@ -22,8 +24,18 @@ export class EmOverview extends LitElement {
   @property({ attribute: false }) config!: Config;
   @property({ attribute: false }) live?: Live;
   @property({ attribute: false }) model: Model | null = null;
-  @state() private _useRange: Range = "day";
-  @state() private _devRange: Range = "day";
+  /** Whether the cards are being arranged. */
+  @property({ type: Boolean }) editing = false;
+  /** What this visitor chose on a card, until the panel is opened again. */
+  @state() private _ranges: Partial<Record<Card, Range>> = {};
+  /** The arrangement while editing; the panel saves it. */
+  @state() layout: Layout = { card_order: [], card_views: {} };
+  @state() private _dragged: Card | null = null;
+  @query(".cards") private _cards?: HTMLElement;
+  /** The order of the elements. It stays put during a drag: a phone loses the touch on an element that moves. */
+  private _dom: Card[] = [];
+  private _places = new Map<Card, { x: number; y: number }>();
+  private _drag?: { id: Card; grabX: number; grabY: number; x: number; y: number; over: Card | null; before: string[]; frame: number };
   @state() private _picked: string | null = null;
   /** The month to compare with; undefined = the one before this month, "" = none. */
   @state() private _month?: string;
@@ -37,11 +49,27 @@ export class EmOverview extends LitElement {
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
       .chip { display: flex; align-items: center; gap: 7px; min-height: 34px; box-sizing: border-box; padding: 5px 14px 5px 10px; border: 1px solid var(--em-border); border-radius: 17px; background: var(--em-surface); font-size: 14px; --mdc-icon-size: 18px; }
       .chip ha-icon { color: var(--secondary-text-color); }
-      .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min, 340px)), 1fr)); gap: 14px; }
+      .cards { position: relative; display: flex; flex-wrap: wrap; gap: 14px; }
+      .cell { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; flex: 1 1 100%; }
+      .cell.s { flex-basis: min(100%, max(340px, 30%)); }
+      .cell.m { flex-basis: min(100%, max(480px, 45%)); }
+      .body { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+      .edit .cell { --ha-card-border-width: 0; border: 1px solid var(--em-border-strong); border-radius: var(--em-radius); background: var(--em-surface); overflow: hidden; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      .edit .cell.dragged { z-index: 3; cursor: grabbing; border-color: var(--primary-color); box-shadow: var(--em-shadow-pop); }
+      .edit .body { flex: none; max-height: 150px; overflow: hidden; pointer-events: none; opacity: 0.6; border-top: 1px solid var(--em-border); -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+      .grip { flex: 1; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 8px; padding: 8px; touch-action: none; }
+      .grip > ha-icon { color: var(--secondary-text-color); }
+      .grip .name { flex: 1 1 120px; font-weight: 500; }
+      .grip em-segmented { flex: 0 1 auto; }
+      .grip .always { font-size: 13px; padding-right: 8px; }
+      .hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 8px 8px 16px; border-radius: var(--em-radius); background: var(--em-fill-primary); font-size: 14px; }
+      .hint span { flex: 1 1 240px; }
+      @media (max-width: 600px) { .edit .body { display: none; } .grip em-segmented, .grip .always { flex: 1 1 100%; order: 1; } .grip .always { padding: 0 8px 4px 32px; box-sizing: border-box; } }
       .legend { display: flex; flex-wrap: wrap; gap: 8px 26px; }
       .legend > div { display: grid; grid-template-columns: 11px auto; column-gap: 8px; align-items: center; font-size: 14px; }
       .legend i { width: 11px; height: 11px; border-radius: 3px; }
       .legend b { grid-column: 2; font-size: 18px; font-weight: 500; }
+      .legend .main b { font-size: 34px; font-weight: 300; line-height: 1.15; }
       em-bars { flex: 1; }
       .facts { display: flex; flex-wrap: wrap; gap: 16px 24px; }
       .facts > div { flex: 1 1 140px; font-size: 14px; }
@@ -87,19 +115,123 @@ export class EmOverview extends LitElement {
     return best ? t("most", { name: best.name }) : "";
   }
 
-  willUpdate() {
-    if (!this.hasUpdated) this._useRange = this._devRange = this.config.settings.default_range;
+  willUpdate(changed: Map<string, unknown>) {
+    if (changed.has("editing")) {
+      this._ranges = {};
+      this._endDrag();
+      const { card_order, card_views } = this.config.settings;
+      this.layout = { card_order: cardOrder(card_order), card_views: { ...card_views } };
+      this._places.clear();
+    }
+    if (!this._drag) this._dom = cardOrder(this.editing ? this.layout.card_order : this.config.settings.card_order);
   }
 
-  firstUpdated() {
-    if (this.config.settings.default_range === "month") this._monthView();
+  updated() {
+    if (CARDS.some(({ id }) => this._range(id) === "month")) this.dispatchEvent(new CustomEvent("month-view"));
+    if (this.editing) this._settle();
   }
 
-  private _monthView() { this.dispatchEvent(new CustomEvent("month-view")); }
+  /** What a card shows now. */
+  private _range(id: Card): Range {
+    const own = this.editing ? undefined : this._ranges[id];
+    return own ?? cardView(id, this.editing ? { ...this.config.settings, ...this.layout } : this.config.settings);
+  }
 
-  private _setRange(which: "_useRange" | "_devRange", range: Range) {
-    this[which] = range;
-    if (range === "month") this._monthView();
+  private _setRange(id: Card, range: Range) {
+    if (this.editing) this.layout = { ...this.layout, card_views: { ...this.layout.card_views, [id]: range } };
+    else this._ranges = { ...this._ranges, [id]: range };
+  }
+
+  // ---- arranging the cards
+  private _cell = (id: Card) => this._cards?.querySelector<HTMLElement>(`[data-card="${id}"]`) ?? null;
+  private _shown = () => cardOrder(this.layout.card_order).filter((id) => this._cell(id));
+
+  private _step(id: Card, by: 1 | -1) {
+    const shown = this._shown();
+    const to = shown[shown.indexOf(id) + by];
+    if (to) this.layout = { ...this.layout, card_order: moveCard(cardOrder(this.layout.card_order), id, to) };
+  }
+
+  /** With a mouse a card can be held anywhere; with a finger by its bar, so the page still scrolls. */
+  private _hold(e: PointerEvent, id: Card) {
+    const path = e.composedPath() as HTMLElement[];
+    const bar = path.some((x) => x.classList?.contains("grip"));
+    if (!this.editing || this._drag || e.button || path.some((x) => x.localName === "button") || (e.pointerType !== "mouse" && !bar)) return;
+    e.preventDefault();
+    const box = this._cell(id)!.getBoundingClientRect();
+    this._drag = { id, grabX: e.clientX - box.left, grabY: e.clientY - box.top, x: e.clientX, y: e.clientY, over: null, before: this.layout.card_order, frame: 0 };
+    this._dragged = id;
+    window.addEventListener("pointermove", this._move);
+    window.addEventListener("pointerup", this._drop);
+    window.addEventListener("pointercancel", this._cancel);
+    window.addEventListener("keydown", this._escape);
+    this._drag.frame = requestAnimationFrame(this._follow);
+  }
+
+  private _move = (e: PointerEvent) => { if (this._drag) { this._drag.x = e.clientX; this._drag.y = e.clientY; } };
+  private _drop = () => this._endDrag();
+  private _cancel = () => { if (this._drag) this.layout = { ...this.layout, card_order: this._drag.before }; this._endDrag(); };
+  private _escape = (e: KeyboardEvent) => { if (e.key === "Escape") this._cancel(); };
+
+  private _endDrag() {
+    const d = this._drag;
+    if (!d) return;
+    cancelAnimationFrame(d.frame);
+    window.removeEventListener("pointermove", this._move);
+    window.removeEventListener("pointerup", this._drop);
+    window.removeEventListener("pointercancel", this._cancel);
+    window.removeEventListener("keydown", this._escape);
+    const cell = this._cell(d.id);
+    if (cell) cell.style.transform = "";
+    this._drag = undefined;
+    this._dragged = null;
+  }
+
+  /** Every frame of a drag: scroll near the edges, keep the card under the pointer, and make room where it is. */
+  private _follow = () => {
+    const d = this._drag;
+    if (!d || !this._cards) return;
+    const edge = 120;
+    const speed = d.y < edge ? d.y - edge : d.y > innerHeight - edge ? d.y - innerHeight + edge : 0;
+    // The card under the pointer makes the page longer, so stop where the cards end.
+    if (speed < 0 || (speed > 0 && this._cards.getBoundingClientRect().bottom > innerHeight - 40)) window.scrollBy(0, speed / 8);
+    const box = this._cards.getBoundingClientRect();
+    const x = d.x - box.left;
+    const y = d.y - box.top;
+    this._hang(x, y);
+    const over = this._shown().find((id) => {
+      const c = this._cell(id)!;
+      return x >= c.offsetLeft && x < c.offsetLeft + c.offsetWidth && y >= c.offsetTop && y < c.offsetTop + c.offsetHeight;
+    }) ?? null;
+    // Cards differ in size, so after a swap the pointer can still be over the same one: wait until it has left.
+    if (over && over !== d.id && over !== d.over) this.layout = { ...this.layout, card_order: moveCard(cardOrder(this.layout.card_order), d.id, over) };
+    d.over = over;
+    d.frame = requestAnimationFrame(this._follow);
+  };
+
+  private _hang(x: number, y: number) {
+    const d = this._drag!;
+    const c = this._cell(d.id);
+    if (c) c.style.transform = `translate(${x - d.grabX - c.offsetLeft}px, ${y - d.grabY - c.offsetTop}px)`;
+  }
+
+  /** Let the other cards slide to their new place. */
+  private _settle() {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const { id } of CARDS) {
+      const c = this._cell(id);
+      if (!c) continue;
+      const was = this._places.get(id);
+      const at = { x: c.offsetLeft, y: c.offsetTop };
+      this._places.set(id, at);
+      if (was && !still && id !== this._drag?.id && (was.x !== at.x || was.y !== at.y)) {
+        c.animate([{ transform: `translate(${was.x - at.x}px, ${was.y - at.y}px)` }, { transform: "none" }], { duration: 180, easing: "ease-out" });
+      }
+    }
+    if (this._drag && this._cards) {
+      const box = this._cards.getBoundingClientRect();
+      this._hang(this._drag.x - box.left, this._drag.y - box.top);
+    }
   }
 
   // ---- comparing with an earlier month ----
@@ -151,7 +283,7 @@ export class EmOverview extends LitElement {
       .now=${power(l.house)} .day=${kwh(day)} .month=${kwh(m?.totals.month.house)} .dayCost=${this._cost(m?.money.day.cost)} .monthCost=${this._cost(m?.money.month.cost)}
       .average=${day !== null && elapsed ? watts((day / Math.max(0.5, elapsed - 1 + (Date.now() % 3_600_000) / 3_600_000)) * 1000) : ""}
       .values=${this._values("house")} .compare=${{ day: m?.compare.day.house ?? null, month: this._ratio(m?.totals.month.house, this._other?.house) }}
-      .other=${this._other?.house ?? []} .months=${this._choices} .picked=${this._other?.key ?? ""} .initial=${this.config.settings.default_range}></em-carrier>`;
+      .other=${this._other?.house ?? []} .months=${this._choices} .picked=${this._other?.key ?? ""} .range=${this._range("electricity")}></em-carrier>`;
   }
 
   private _values(key: "house" | "gas" | "water"): Record<Range, Values> {
@@ -175,7 +307,7 @@ export class EmOverview extends LitElement {
     return html`<em-carrier .name=${t(kind)} .icon=${KIND_ICONS[kind]} color="var(--em-${kind})" .active=${active} .status=${t(active ? "in_use" : "idle")}
       .now=${[value, per ?? ""]} .nowLabel=${flow === null ? t("last_hour") : ""} .day=${show(m?.totals.day[kind])} .month=${show(m?.totals.month[kind])} .dayCost=${this._cost(m?.money.day[kind])} .monthCost=${this._cost(m?.money.month[kind])}
       .values=${this._values(kind)} .compare=${{ day: m?.compare.day[kind] ?? null, month: this._ratio(m?.totals.month[kind], this._other?.[kind]) }}
-      .other=${this._other?.[kind] ?? []} .months=${this._choices} .picked=${this._other?.key ?? ""} .initial=${this.config.settings.default_range}></em-carrier>`;
+      .other=${this._other?.[kind] ?? []} .months=${this._choices} .picked=${this._other?.key ?? ""} .range=${this._range(kind)}></em-carrier>`;
   }
 
   private _chips(l: LiveValues) {
@@ -195,25 +327,26 @@ export class EmOverview extends LitElement {
 
   private _use() {
     const m = this.model;
-    const s = m?.ranges[this._useRange];
-    const sum = m?.totals[this._useRange];
-    const now = this._useRange === "now";
+    const r = this._range("use");
+    const s = m?.ranges[r];
+    const sum = m?.totals[r];
+    const now = r === "now";
     const scale = (v: Values) => (now ? v.map((x) => (x === null ? null : x * 12)) : v);
     const solar = !!m?.hasSun;
-    const item = (color: string, label: string, v: number | undefined) => html`<div><i style="background:${color}"></i><span class="muted">${label}</span><b>${kwh(v)}</b></div>`;
+    const item = (color: string, label: string, v: number | undefined, main = false) => html`<div class=${main ? "main" : ""}><i style="background:${color}"></i><span class="muted">${label}</span><b>${kwh(v)}</b></div>`;
     const pct = sum && sum.house > 0 ? `${num((sum.solarUsed / sum.house) * 100)}%` : "0%";
     const fromGrid = s ? s.import : [];
-    const month = this._useRange === "month";
+    const month = r === "month";
     const other = month ? this._other : null;
     return html`<section class="card pad" aria-label=${t("use.title")}>
       <div class="head"><h2>${t(solar ? "use.title_solar" : "use.title")}</h2>
-        <div class="pickers">${month ? this._monthSelect() : nothing}<em-segmented .options=${rangeOptions()} .value=${this._useRange} @value-changed=${(e: CustomEvent) => this._setRange("_useRange", e.detail.value)}></em-segmented></div></div>
+        <div class="pickers">${month ? this._monthSelect() : nothing}<em-segmented .options=${rangeOptions()} .value=${r}></em-segmented></div></div>
       <div class="legend">
-        ${item("var(--primary-text-color)", t("use.total"), sum?.house)}
+        ${item("var(--primary-text-color)", t("use.total"), sum?.house, true)}
         ${solar ? [item("var(--em-grid)", t("use.grid"), sum?.import), item("var(--em-solar)", t("use.solar"), sum?.solarUsed), item("var(--em-export)", t("use.export"), sum?.export)] : nothing}
       </div>
       ${month ? this._soFar() : nothing}
-      ${s ? html`<em-bars .buckets=${s.buckets} .ghost=${other ? { name: this._name(other.key), values: other.house } : undefined} .unit=${now ? "kW" : "kWh"} .summary=${solar ? t(`use.covered.${this._useRange}`, { pct }) : ""}
+      ${s ? html`<em-bars .buckets=${s.buckets} .ghost=${other ? { name: this._name(other.key), values: other.house } : undefined} .unit=${now ? "kW" : "kWh"} .summary=${solar ? t(`use.covered.${r}`, { pct }) : ""}
         .stacks=${solar ? [{ name: t("use.solar"), color: "var(--em-solar)", values: scale(s.solarUsed) }, { name: t("use.grid"), color: "var(--em-grid)", values: scale(fromGrid) }]
           : [{ name: t("use.total"), color: "var(--em-grid)", values: scale(s.house) }]}
         .below=${solar ? { name: t("use.export"), color: "var(--em-export)", values: scale(s.export) } : undefined}></em-bars>` : nothing}
@@ -257,6 +390,8 @@ export class EmOverview extends LitElement {
     return { ...list[0], share: fuse ? Math.abs(list[0].a!) / fuse : null };
   }
 
+  private get _phasesMeasured() { return this.config.phases.some((p) => p.power_entity || p.energy_entity); }
+
   private _phases(l: LiveValues) {
     const list = this.config.phases;
     if (!list.length) return nothing;
@@ -266,22 +401,37 @@ export class EmOverview extends LitElement {
     const day = this.model?.totals.day.phases ?? {};
     const month = this.model?.totals.month.phases ?? {};
     const add = (f: (id: string) => number | null | undefined) => list.reduce((a, p) => a + (f(p.id) ?? 0), 0);
-    const measured = list.some((p) => p.power_entity || p.energy_entity);
+    const measured = this._phasesMeasured;
+    const r = measured ? this._range("phases") : "now";
+    const energy = r === "month" ? month : day;
+    const most = Math.max(0.0001, ...list.map((p) => energy[p.id] ?? 0));
+    const top = [...list].sort((a, b) => (energy[b.id] ?? 0) - (energy[a.id] ?? 0))[0];
+    const summary = r === "now"
+      ? best && (fuse ? t("phase.busiest", { name: best.name, pct: `${num(best.share! * 100)}%`, a: num(fuse) }) : t("phase.busiest_plain", { name: best.name }))
+      : (energy[top.id] ?? 0) > 0 && t(r === "day" ? "phase.most_day" : "phase.most_month", { name: top.name, v: kwh(energy[top.id]) });
+    // The chosen view comes first, with a bar; the rest are plain columns.
+    const dayText = (v: number) => num(v, energyDigits(v));
+    const columns = [
+      { key: "now", label: t("phase.current"), cell: (id: string) => num(l.phases[id].a, 1), sum: "" },
+      { key: "w", label: t("phase.now"), cell: (id: string) => num(l.phases[id].w), sum: num(add((id) => l.phases[id].w)) },
+      { key: "v", label: t("phase.voltage"), cell: (id: string) => num(l.phases[id].v), sum: "" },
+      ...(measured ? [
+        { key: "day", label: t("phase.day"), cell: (id: string) => dayText(day[id] ?? 0), sum: num(add((id) => day[id]), 2) },
+        { key: "month", label: t("phase.month"), cell: (id: string) => num(month[id], 1), sum: num(add((id) => month[id]), 1) },
+      ] : []),
+    ];
+    const main = columns.find((c) => c.key === r)!;
+    const others = columns.filter((c) => c !== main);
+    const part = (id: string) => (r === "now" ? Math.abs(l.phases[id].a ?? 0) / scale : (energy[id] ?? 0) / most);
     return html`<section class="card pad" aria-label=${t("phase.title")}>
-      <h2>${t("phase.title")}</h2>
-      ${best ? html`<div class="strong">${fuse ? t("phase.busiest", { name: best.name, pct: `${num(best.share! * 100)}%`, a: num(fuse) }) : t("phase.busiest_plain", { name: best.name })}</div>` : nothing}
+      <div class="head"><h2>${t("phase.title")}</h2>${measured ? html`<em-segmented .options=${rangeOptions()} .value=${r}></em-segmented>` : nothing}</div>
+      ${summary ? html`<div class="strong">${summary}</div>` : nothing}
       <div class="scroll"><table class="phase" style="min-width:500px">
-        <thead><tr><th scope="col">${t("phase.phase")}</th><th scope="col" style="text-align:left;width:34%">${t("phase.current")}</th><th scope="col">${t("phase.now")}</th><th scope="col">${t("phase.voltage")}</th>
-          ${measured ? html`<th scope="col">${t("phase.day")}</th><th scope="col">${t("phase.month")}</th>` : nothing}</tr></thead>
-        <tbody>${list.map((p) => {
-          const v = l.phases[p.id];
-          return html`<tr><th scope="row">${p.name}</th>
-            <td><div class="load"><div class="meter"><i style="width:${Math.min(100, (Math.abs(v.a ?? 0) / scale) * 100)}%"></i></div><span>${num(v.a, 1)} A</span></div></td>
-            <td>${num(v.w)}</td><td>${num(v.v)}</td>
-            ${measured ? html`<td>${num(day[p.id], energyDigits(day[p.id] ?? 0))}</td><td>${num(month[p.id], 1)}</td>` : nothing}</tr>`;
-        })}</tbody>
-        <tfoot><tr><th scope="row">${t("total")}</th><td></td><td>${num(add((id) => l.phases[id].w))}</td><td></td>
-          ${measured ? html`<td>${num(add((id) => day[id]), 2)}</td><td>${num(add((id) => month[id]), 1)}</td>` : nothing}</tr></tfoot>
+        <thead><tr><th scope="col">${t("phase.phase")}</th><th scope="col" style="text-align:left;width:34%">${main.label}</th>${others.map((c) => html`<th scope="col">${c.label}</th>`)}</tr></thead>
+        <tbody>${list.map((p) => html`<tr><th scope="row">${p.name}</th>
+          <td><div class="load"><div class="meter"><i style="width:${Math.min(100, part(p.id) * 100)}%"></i></div><span>${main.cell(p.id)}${r === "now" ? " A" : ""}</span></div></td>
+          ${others.map((c) => html`<td>${c.cell(p.id)}</td>`)}</tr>`)}</tbody>
+        <tfoot><tr><th scope="row">${t("total")}</th><td>${main.sum}</td>${others.map((c) => html`<td>${c.sum}</td>`)}</tr></tfoot>
       </table></div>
     </section>`;
   }
@@ -290,7 +440,7 @@ export class EmOverview extends LitElement {
     const c = this.config;
     if (!c.devices.length) return nothing;
     const m = this.model;
-    const r = this._devRange;
+    const r = this._range("devices");
     const perKwh = m?.money.month.perKwh ?? null;
     const grid = this._of("grid").length > 0;
     const row = (id: string, name: string, icon: string, w: number | null, day: number | null, month: number | null, behind = "") => ({
@@ -322,7 +472,7 @@ export class EmOverview extends LitElement {
     const cls = (x: Range) => (x === r ? "sel" : "");
     return html`<section class="card pad" aria-label=${t("dev.title")}>
       <div class="head"><h2>${t("dev.title")}</h2>
-        <div class="pickers">${r === "month" ? this._monthSelect() : nothing}<em-segmented .options=${rangeOptions()} .value=${r} @value-changed=${(e: CustomEvent) => this._setRange("_devRange", e.detail.value)}></em-segmented></div></div>
+        <div class="pickers">${r === "month" ? this._monthSelect() : nothing}<em-segmented .options=${rangeOptions()} .value=${r}></em-segmented></div></div>
       <div class="split">
         <div class="left">
           <div class="head"><div><div class="strong" style="font-size:16px">${picked?.name ?? t("dev.all_title")}</div><div class="muted" style="font-size:14px">${t(`sub.${r}`)}</div></div>
@@ -357,8 +507,7 @@ export class EmOverview extends LitElement {
       return this.hass.user?.is_admin && this.config.sources.some((s) => s.kind !== "solar")
         ? html`<section class="card pad"><h2>${t("cost.title")}</h2><div class="muted">${t("cost.empty")}</div></section>` : nothing;
     }
-    return html`<em-costs .config=${this.config} .model=${m} .live=${this.live} .other=${this._other} .months=${this._choices} .initial=${this.config.settings.default_range}
-      @value-changed=${this._wantMonth}></em-costs>`;
+    return html`<em-costs .config=${this.config} .model=${m} .live=${this.live} .other=${this._other} .months=${this._choices} .range=${this._range("costs")}></em-costs>`;
   }
 
   /** The appliances you want to hear about, and what each one is waiting for. */
@@ -375,20 +524,65 @@ export class EmOverview extends LitElement {
     })}</div></section>`;
   }
 
-  private _wantMonth = (e: CustomEvent) => { if (e.detail.value === "month") this._monthView(); };
+  private _flow(l: LiveValues) {
+    const r = this._range("flow");
+    const sum = r === "now" ? null : this.model?.totals[r];
+    const none: LiveValues = { import: null, export: 0, solar: 0, house: null, devices: {}, unmeasured: null, phases: {} };
+    return html`<em-flow .live=${r === "now" ? l : sum ? { ...none, ...sum, phases: {} } : none} .range=${r} .devices=${this.config.devices}
+      .solar=${this._of("solar").length > 0} .grid=${this._of("grid").length > 0}></em-flow>`;
+  }
+
+  private _card(id: Card, l: LiveValues) {
+    const electric = this._of("grid").length > 0 || this._of("solar").length > 0 || this.config.devices.length > 0;
+    switch (id) {
+      case "electricity": return electric ? this._electricity(l) : nothing;
+      case "gas": case "water": return this._volume(id);
+      case "flow": return electric ? this._flow(l) : nothing;
+      case "use": return electric ? this._use() : nothing;
+      case "tips": return this._tips();
+      case "costs": return this._costs();
+      case "peak": return this._peak();
+      case "phases": return this._phases(l);
+      case "devices": return this._devices(l);
+    }
+  }
+
+  private _title(id: Card): string {
+    switch (id) {
+      case "electricity": case "gas": case "water": return t(id);
+      case "flow": return t("flow.title");
+      case "use": return t(this.model?.hasSun ? "use.title_solar" : "use.title");
+      case "tips": return t("tip.title");
+      case "costs": return t("cost.title");
+      case "peak": return t("peak.title");
+      case "phases": return t("phase.title");
+      case "devices": return t("dev.title");
+    }
+  }
+
+  private _grip(id: Card, views: Range[], first: boolean, last: boolean) {
+    const name = this._title(id);
+    const choice = id === "phases" && !this._phasesMeasured ? [] : views;
+    return html`<div class="grip"><ha-icon icon="mdi:drag"></ha-icon><span class="name">${name}</span>
+      ${choice.length ? nothing : html`<span class="muted always">${t("edit.no_view")}</span>`}
+      <button class="icon" ?disabled=${first} aria-label="${t("set.up")}: ${name}" title=${t("set.up")} @click=${() => this._step(id, -1)}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+      <button class="icon" ?disabled=${last} aria-label="${t("set.down")}: ${name}" title=${t("set.down")} @click=${() => this._step(id, 1)}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
+      ${choice.length ? html`<em-segmented aria-label="${t("f.default_range")}: ${name}" .options=${rangeOptions().filter((o) => choice.includes(o.value))} .value=${this._range(id)}></em-segmented>` : nothing}</div>`;
+  }
 
   render() {
     const l = liveValues(this.config, this.hass.states, this.model);
-    const electric = this._of("grid").length > 0 || this._of("solar").length > 0 || this.config.devices.length > 0;
+    const edit = this.editing;
+    const order = edit ? cardOrder(this.layout.card_order) : this._dom;
+    const cards = this._dom.map((id) => ({ ...CARDS.find((c) => c.id === id)!, content: this._card(id, l) })).filter((c) => c.content !== nothing);
+    const shown = order.filter((id) => cards.some((c) => c.id === id));
     return html`
-      ${this._chips(l)}
-      <div class="row" style="--min:340px" @value-changed=${this._wantMonth}>${electric ? this._electricity(l) : nothing}${this._volume("gas")}${this._volume("water")}</div>
-      ${electric ? html`<div class="row" style="--min:520px">
-        <em-flow .live=${l} .devices=${this.config.devices} .solar=${this._of("solar").length > 0} .grid=${this._of("grid").length > 0}></em-flow>${this._use()}</div>` : nothing}
-      ${this._tips()}
-      ${this._costs()}
-      <div class="row" style="--min:480px">${this._peak()}${this._phases(l)}</div>
-      ${this._devices(l)}`;
+      ${edit ? html`<div class="hint"><span>${t("edit.hint")}</span><button class="text" @click=${() => (this.layout = { card_order: cardOrder([]), card_views: {} })}>${t("edit.reset")}</button></div>` : this._chips(l)}
+      <div class="cards ${edit ? "edit" : ""}">${repeat(cards, (c) => c.id, ({ id, size, views, content }) => html`
+        <div class="cell ${size} ${this._dragged === id ? "dragged" : ""}" data-card=${id} style=${this._dragged ? `order:${order.indexOf(id)}` : ""}
+          @value-changed=${(e: CustomEvent) => this._setRange(id, e.detail.value)} @pointerdown=${(e: PointerEvent) => this._hold(e, id)}>
+          ${edit ? this._grip(id, views, id === shown[0], id === shown[shown.length - 1]) : nothing}
+          <div class="body" ?inert=${edit}>${content}</div></div>`)}</div>`;
   }
 
   connectedCallback() {

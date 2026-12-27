@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
-import { num } from "../format";
+import { customElement, property } from "lit/decorators.js";
+import { num, split } from "../format";
 import type { MonthChoice } from "./em-month-select";
 import "./em-month-select";
 import { t } from "../i18n";
@@ -11,7 +11,7 @@ import "./shared/em-segmented";
 
 let uid = 0;
 
-/** One energy carrier: the present value, today and this month, and a chart up to the card's edge. */
+/** One energy carrier: the value of the chosen view in large, the other two beside it, and a chart up to the card's edge. */
 @customElement("em-carrier")
 export class EmCarrier extends LitElement {
   @property() name = "";
@@ -32,8 +32,7 @@ export class EmCarrier extends LitElement {
   @property({ attribute: false }) other: Values = [];
   @property({ attribute: false }) months: MonthChoice[] = [];
   @property() picked = "";
-  @property() initial: Range = "day";
-  @state() private _range: Range = "day";
+  @property() range: Range = "day";
   private _id = `em-fade-${++uid}`;
 
   static styles = [
@@ -50,6 +49,7 @@ export class EmCarrier extends LitElement {
       .now { display: flex; gap: 5px; white-space: nowrap; }
       .now b { font-size: 54px; font-weight: 300; line-height: 1; letter-spacing: -1px; }
       .now span { padding-top: 5px; font-size: 18px; font-weight: 300; color: var(--secondary-text-color); }
+      .now + .label { padding-top: 4px; }
       .label { font-size: 13px; color: var(--secondary-text-color); }
       .side { display: flex; gap: 20px; text-align: right; white-space: nowrap; }
       .side b { font-size: 18px; font-weight: 500; }
@@ -65,16 +65,12 @@ export class EmCarrier extends LitElement {
     `,
   ];
 
-  willUpdate() {
-    if (!this.hasUpdated) this._range = this.initial;
-  }
-
   private _note(): string {
-    if (this._range === "now") return this.average ? t("cmp.average", { v: this.average }) : "";
-    const c = this.compare[this._range];
+    if (this.range === "now") return this.average ? t("cmp.average", { v: this.average }) : "";
+    const c = this.compare[this.range];
     if (c === null) return "";
     const pct = Math.round(c * 100);
-    if (this._range === "month") { // the name of the month is in the choice beside it
+    if (this.range === "month") { // the name of the month is in the choice beside it
       return pct === 0 ? t("cmp.same_short") : `${pct > 0 ? "▲" : "▼"} ${t(pct > 0 ? "cmp.more_short" : "cmp.less_short", { pct: `${num(Math.abs(pct))}%` })}`;
     }
     const what = t("cmp.usual");
@@ -83,9 +79,9 @@ export class EmCarrier extends LitElement {
   }
 
   private _chart() {
-    const v = this.values[this._range].filter((x): x is number => x !== null);
+    const v = this.values[this.range].filter((x): x is number => x !== null);
     if (v.length < 2) return nothing;
-    const other = this._range === "month" ? this.other.slice(0, v.length) : [];
+    const other = this.range === "month" ? this.other.slice(0, v.length) : [];
     const max = Math.max(...v, ...other.map((x) => x ?? 0)) || 1;
     const dashed = other.map((x, i) => (x === null ? "" : `${i && other[i - 1] !== null ? "L" : "M"}${((i / (v.length - 1)) * 100).toFixed(2)} ${(70 - (x / max) * 64).toFixed(2)}`)).join("");
     const line = "M" + v.map((x, i) => `${((i / (v.length - 1)) * 100).toFixed(2)} ${(70 - (x / max) * 64).toFixed(2)}`).join("L");
@@ -99,19 +95,26 @@ export class EmCarrier extends LitElement {
     </svg>`;
   }
 
+  private _figure(r: Range): { label: string; value: [string, string]; cost: string } {
+    if (r === "now") return { label: this.nowLabel || t("range.now"), value: this.now, cost: "" };
+    return r === "day" ? { label: t("today"), value: split(this.day), cost: this.dayCost } : { label: t("this_month"), value: split(this.month), cost: this.monthCost };
+  }
+
   render() {
     const note = this._note();
+    const main = this._figure(this.range);
+    const others = (["now", "day", "month"] as Range[]).filter((r) => r !== this.range).map((r) => this._figure(r));
     return html`<section class="card" aria-label=${this.name}>
       <div class="top"><ha-icon .icon=${this.icon} style="color:${this.color}"></ha-icon><h2>${this.name}</h2>
         ${this.status ? html`<span class="status ${this.active ? "on" : ""}">${this.status}</span>` : nothing}</div>
       <div class="figures">
-        <div><div class="now"><b>${this.now[0]}</b><span>${this.now[1]}</span></div>${this.nowLabel ? html`<div class="label">${this.nowLabel}</div>` : nothing}</div>
-        <div class="side"><div><div class="label">${t("today")}</div><b>${this.day}</b>${this.dayCost ? html`<div class="cost">${this.dayCost}</div>` : nothing}</div><div><div class="label">${t("this_month")}</div><b>${this.month}</b>${this.monthCost ? html`<div class="cost">${this.monthCost}</div>` : nothing}</div></div>
+        <div><div class="now"><b>${main.value[0]}</b><span>${main.value[1]}</span></div><div class="label">${main.label}${main.cost ? html` · <span class="cost">${main.cost}</span>` : nothing}</div></div>
+        <div class="side">${others.map((x) => html`<div><div class="label">${x.label}</div><b>${x.value.join(" ").trim()}</b>${x.cost ? html`<div class="cost">${x.cost}</div>` : nothing}</div>`)}</div>
       </div>
       <div class="chart">${this._chart()}<div class="over">${note ? html`<span class="note">${note}</span>` : nothing}
-        ${this._range === "month" ? html`<em-month-select class="since" .months=${this.months} .value=${this.picked}></em-month-select>`
-          : html`<span class="since">${t(this._range === "now" ? "last_hour" : "since_midnight")}</span>`}</div></div>
-      <em-segmented .options=${rangeOptions()} .value=${this._range} @value-changed=${(e: CustomEvent) => (this._range = e.detail.value)}></em-segmented>
+        ${this.range === "month" ? html`<em-month-select class="since" .months=${this.months} .value=${this.picked}></em-month-select>`
+          : html`<span class="since">${t(this.range === "now" ? "last_hour" : "since_midnight")}</span>`}</div></div>
+      <em-segmented .options=${rangeOptions()} .value=${this.range}></em-segmented>
     </section>`;
   }
 }

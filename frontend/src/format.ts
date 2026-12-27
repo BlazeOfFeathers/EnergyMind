@@ -52,6 +52,12 @@ export const watts = (w: number | null | undefined) => power(w).join(" ").replac
 export const energyDigits = (v: number) => (Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2);
 export const kwh = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${num(v, energyDigits(v))} kWh`);
 
+/** "8,2 kWh" as ["8,2", "kWh"], to show the number large. */
+export const split = (text: string): [string, string] => {
+  const at = text.lastIndexOf(" ");
+  return at < 0 ? [text, ""] : [text.slice(0, at), text.slice(at + 1)];
+};
+
 /** m³, or litres for small amounts of water. */
 export const volume = (v: number | null | undefined, water: boolean): string => {
   if (v === null || v === undefined) return "–";

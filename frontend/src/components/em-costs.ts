@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { customElement, property } from "lit/decorators.js";
 import { change, currencySymbol, money, monthName, num } from "../format";
 import { t } from "../i18n";
 import { capacityCost, relative, soFar, total, type Costs, type Model, type Month, type Values } from "../model";
@@ -29,8 +29,7 @@ export class EmCosts extends LitElement {
   @property({ attribute: false }) live?: Live;
   @property({ attribute: false }) other: Month | null = null;
   @property({ attribute: false }) months: MonthChoice[] = [];
-  @property() initial: Range = "day";
-  @state() private _range: "day" | "month" = "day";
+  @property() range: Range = "day";
 
   static styles = [
     tokens,
@@ -43,6 +42,8 @@ export class EmCosts extends LitElement {
       .side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
       .pickers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
       .note { font-size: 14px; }
+      .total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-variant-numeric: tabular-nums; }
+      .total b { font-size: 42px; font-weight: 300; line-height: 1.15; }
       tbody th { height: 46px; padding: 0 8px; }
       tbody th span { display: flex; align-items: center; gap: 10px; }
       tbody th i { flex: none; width: 11px; height: 11px; border-radius: 3px; }
@@ -50,10 +51,6 @@ export class EmCosts extends LitElement {
       thead th { vertical-align: bottom; }
     `,
   ];
-
-  willUpdate() {
-    if (!this.hasUpdated && this.initial === "month") this._range = "month";
-  }
 
   private get _colors(): Record<Part, string> { return { import: "var(--em-grid)", export: "var(--em-export)", gas: "var(--em-gas)", water: "var(--em-water)" }; }
   private _label = (key: Part) => t(key === "import" ? "cost.import" : key === "export" ? "cost.export" : key);
@@ -82,8 +79,7 @@ export class EmCosts extends LitElement {
     return rows;
   }
 
-  private _table() {
-    const rows = this._rows();
+  private _table(rows: ReturnType<EmCosts["_rows"]>) {
     const add = (f: (x: (typeof rows)[number]) => number | null) => rows.reduce((a, x) => a + (f(x) ?? 0), 0);
     const comparable = rows.length > 0 && rows.every((x) => x.then !== null);
     const sum = { day: add((x) => x.day), month: add((x) => x.month), then: comparable ? add((x) => x.then) : null };
@@ -120,7 +116,8 @@ export class EmCosts extends LitElement {
   }
 
   render() {
-    const r = this._range;
+    const r = this.range === "month" ? "month" : "day";
+    const rows = this._rows();
     const m = this.model;
     const c = m.costs[r];
     const month = r === "month";
@@ -130,12 +127,13 @@ export class EmCosts extends LitElement {
     return html`<section class="card pad" aria-label=${t("cost.title")}>
       <div class="head"><h2>${t("cost.title")}</h2><div class="pickers">
         <em-month-select .months=${this.months} .value=${this.other?.key ?? ""}></em-month-select>
-        <em-segmented .options=${rangeOptions().filter((x) => x.value !== "now")} .value=${r} @value-changed=${(e: CustomEvent) => (this._range = e.detail.value)}></em-segmented></div></div>
+        <em-segmented .options=${rangeOptions().filter((x) => x.value !== "now")} .value=${r}></em-segmented></div></div>
+      <div class="total"><b>${money(rows.reduce((a, x) => a + (x[r] ?? 0), 0))}</b><span class="muted">${t(month ? "this_month" : "today")}</span></div>
       <div class="split">
         ${charted ? html`<div class="side"><div class="muted note">${t(month ? "cost.sub.month" : "cost.sub.day")}</div>
           <em-bars .buckets=${m.ranges[r].buckets} .unit=${currencySymbol()} .decimals=${2} .stacks=${stacks} .ghost=${other}
             .below=${c.export ? { name: this._label("export"), color: this._colors.export, values: c.export } : undefined}></em-bars></div>` : nothing}
-        <div class="side">${this._table()}${month ? this._past() : nothing}</div>
+        <div class="side">${this._table(rows)}${month ? this._past() : nothing}</div>
       </div>
     </section>`;
   }

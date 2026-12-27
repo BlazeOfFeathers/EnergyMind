@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 DOMAIN = "energymind"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 PLATFORMS = ["sensor"]
 
 STORAGE_KEY = DOMAIN
@@ -67,6 +67,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
 }
 
 RANGES = ["now", "day", "month"]
+# The cards of the overview, in their usual order.
+CARDS = ["electricity", "gas", "water", "flow", "use", "tips", "costs", "peak", "phases", "devices"]
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "fuse_a": None,  # main fuse per phase
@@ -74,6 +76,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "peak_min_w": 2500,  # a month counts for at least this much in the capacity tariff
     "capacity_price_kw_year": None,  # capacity tariff: price per kW of the monthly peak, per year
     "default_range": "day",  # what the charts show when the panel opens
+    "card_order": [],  # ids from CARDS; one that is not in it keeps its usual place
+    "card_views": {},  # card id -> what it shows when the panel opens; else default_range
     # Suggestions to start an appliance (advice.py)
     "surplus_entity": None,  # None: what the grid meter returns
     "advice_solar_pct": 80,  # the sun has to cover this much of the appliance

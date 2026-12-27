@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
-import { getConfig, getStatistics, subscribeLive, type Stats } from "./api";
+import { getConfig, getStatistics, saveSettings, subscribeLive, type Stats } from "./api";
 import { setLocale } from "./format";
 import { setLanguage, t } from "./i18n";
 import { buildModel, fetchStarts, historySpan, priceScale, statisticIds, stateNumber, type Model } from "./model";
@@ -10,6 +10,7 @@ import type { Config, Hass, Live } from "./types";
 import "./components/em-overview";
 import "./components/em-notifications";
 import "./components/em-settings";
+import type { EmOverview } from "./components/em-overview";
 import type { EmSettings } from "./components/em-settings";
 
 type Tab = "overview" | "notifications" | "settings";
@@ -24,9 +25,11 @@ export class EnergyMindPanel extends LitElement {
   @state() private _model: Model | null = null;
   @state() private _tab: Tab = "overview";
   @state() private _save: "" | "saving" | "saved" | "error" = "";
+  @state() private _editing = false;
   @state() private _error = "";
   @state() private _statsError = "";
   @state() private _noStats: string[] = [];
+  @query("em-overview") private _overview?: EmOverview;
   @query("em-settings") private _settings?: EmSettings;
   private _unsub?: () => void;
   private _started = false;
@@ -46,6 +49,8 @@ export class EnergyMindPanel extends LitElement {
       h1 { margin: 0 0 0 12px; font-size: 20px; font-weight: 400; flex: 1; }
       .save { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; margin-right: 8px; --mdc-icon-size: 18px; }
       .save.error { color: var(--em-err-text); }
+      .toolbar button.text, .toolbar button.filled { min-height: 36px; padding: 0 14px; }
+      nav button:disabled { opacity: 0.4; cursor: default; }
       nav { display: flex; padding: 0 16px; background: var(--primary-background-color); color: var(--primary-text-color); border-bottom: 1px solid var(--divider-color); }
       nav button { font-size: 14px; font-weight: 500; padding: 0 22px; height: 46px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--secondary-text-color); cursor: pointer; }
       nav button:hover { color: var(--primary-text-color); }
@@ -159,6 +164,18 @@ export class EnergyMindPanel extends LitElement {
     if (state !== "saving") this._saveTimer = window.setTimeout(() => (this._save = ""), state === "saved" ? 2500 : 6000);
   }
 
+  private async _saveLayout() {
+    this._flash("saving");
+    try {
+      this._setConfig(await saveSettings(this.hass, this._overview!.layout));
+      this._editing = false;
+      this._flash("saved");
+    } catch (err: any) {
+      this._error = err?.message ?? String(err);
+      this._flash("error");
+    }
+  }
+
   private async _setup(action: "import" | "manual") {
     this._tab = "settings";
     await this.updateComplete;
@@ -182,9 +199,11 @@ export class EnergyMindPanel extends LitElement {
       <div class="bar"><div class="toolbar">
         ${customElements.get("ha-menu-button") ? html`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>` : nothing}
         <h1>EnergyMind</h1>
-        ${this._save ? html`<span class="save ${this._save}" role="status"><ha-icon icon=${this._save === "saving" ? "mdi:cloud-upload-outline" : this._save === "saved" ? "mdi:check" : "mdi:alert-circle-outline"}></ha-icon>${t(`save.${this._save}`)}</span>` : nothing}
+        ${this._save ? html`<span class="save ${this._save}" role="status"><ha-icon icon=${this._save === "saving" ? "mdi:cloud-upload-outline" : this._save === "saved" ? "mdi:check" : "mdi:alert-circle-outline"}></ha-icon><span class="word">${t(`save.${this._save}`)}</span></span>` : nothing}
+        ${this._editing ? html`<button class="text" @click=${() => (this._editing = false)}>${t("cancel")}</button><button class="filled" ?disabled=${this._save === "saving"} @click=${this._saveLayout}>${t("save")}</button>`
+          : admin && c && !nothingLinked && this._tab === "overview" ? html`<button class="icon" aria-label=${t("edit.start")} title=${t("edit.start")} @click=${() => (this._editing = true)}><ha-icon icon="mdi:pencil"></ha-icon></button>` : nothing}
       </div>
-      ${html`<nav>${(["overview", "notifications", ...(admin ? ["settings"] : [])] as Tab[]).map((x) => html`<button aria-current=${this._tab === x ? "page" : "false"} @click=${() => (this._tab = x)}>${t(`tab.${x}`)}</button>`)}</nav>`}</div>
+      ${html`<nav>${(["overview", "notifications", ...(admin ? ["settings"] : [])] as Tab[]).map((x) => html`<button ?disabled=${this._editing} aria-current=${this._tab === x ? "page" : "false"} @click=${() => (this._tab = x)}>${t(`tab.${x}`)}</button>`)}</nav>`}</div>
       <main>
         ${c && c.version !== __PANEL_VERSION__ ? html`<div class="note"><span>${t("panel.stale")}</span><button class="text" @click=${() => location.reload()}>${t("panel.reload")}</button></div>` : nothing}
         ${this._error || this._statsError ? html`<div class="note" role="alert"><span>${this._error || t("panel.no_stats", { error: this._statsError })}</span></div>` : nothing}
@@ -194,7 +213,7 @@ export class EnergyMindPanel extends LitElement {
           : this._tab === "notifications" ? html`<em-notifications .hass=${this.hass} .config=${c}
               @saving=${() => this._flash("saving")} @failed=${() => this._flash("error")} @saved=${() => this._flash("saved")}></em-notifications>`
           : nothingLinked ? this._empty()
-          : html`<em-overview .hass=${this.hass} .config=${c} .live=${this._live} .model=${this._model} @month-view=${this._monthView}></em-overview>`}
+          : html`<em-overview .hass=${this.hass} .config=${c} .live=${this._live} .model=${this._model} .editing=${this._editing} @month-view=${this._monthView}></em-overview>`}
       </main>`;
   }
 }

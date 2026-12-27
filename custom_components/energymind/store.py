@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
 from .const import (
+    CARDS,
     COLLECTIONS,
     DEFAULT_PERSON,
     DEFAULT_SETTINGS,
@@ -63,6 +64,13 @@ class EnergyMindStore:
         self.settings.update({k: v for k, v in changes.items() if k in DEFAULT_SETTINGS})
         if self.settings["default_range"] not in RANGES:
             self.settings["default_range"] = DEFAULT_SETTINGS["default_range"]
+        order, views = self.settings["card_order"], self.settings["card_views"]
+        self.settings["card_order"] = (
+            list(dict.fromkeys(x for x in order if x in CARDS)) if isinstance(order, list) else []
+        )
+        self.settings["card_views"] = (
+            {k: v for k, v in views.items() if k in CARDS and v in RANGES} if isinstance(views, dict) else {}
+        )
 
     def _data(self) -> dict[str, Any]:
         return {"settings": self.settings, **self.items, "peak": self.peak, "advice": self.advice, "people": self.people}
