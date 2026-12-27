@@ -49,15 +49,16 @@ export class EmOverview extends LitElement {
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
       .chip { display: flex; align-items: center; gap: 7px; min-height: 34px; box-sizing: border-box; padding: 5px 14px 5px 10px; border: 1px solid var(--em-border); border-radius: 17px; background: var(--em-surface); font-size: 14px; --mdc-icon-size: 18px; }
       .chip ha-icon { color: var(--secondary-text-color); }
-      /* On a phone: even tiles, the label above the value. Two or three in a row, so that every row is full. */
+      .chip .short { display: none; }
+      /* On a phone: one low strip with short names. It never wraps; what does not fit scrolls sideways. */
       @media (max-width: 600px) {
-        .chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-        .chip { grid-column: span 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 2px 5px; padding: 8px; border-radius: var(--em-radius); --mdc-icon-size: 15px; }
-        .chip span { font-size: 12px; line-height: 16px; color: var(--secondary-text-color); }
-        .chip .strong { grid-column: 1 / -1; align-self: end; font-size: 17px; line-height: 22px; color: var(--primary-text-color); white-space: nowrap; }
-        .chip:first-child:nth-last-child(2), .chip:first-child:nth-last-child(2) ~ .chip,
-        .chip:first-child:nth-last-child(4), .chip:first-child:nth-last-child(4) ~ .chip,
-        .chip:first-child:nth-last-child(5) ~ .chip:nth-child(n + 4) { grid-column: span 3; }
+        .chips { flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--em-border); border-radius: var(--em-radius); background: var(--em-surface); }
+        .chips::-webkit-scrollbar { display: none; }
+        .chip { flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 0; min-height: 0; padding: 5px 7px; border: 0; border-radius: 0; background: none; white-space: nowrap; }
+        .chip ha-icon, .chip .long { display: none; }
+        .chip .short { display: inline; }
+        .chip span { font-size: 11px; line-height: 14px; color: var(--secondary-text-color); }
+        .chip .strong { font-size: 14px; line-height: 18px; color: var(--primary-text-color); }
       }
       .cards { position: relative; display: flex; flex-wrap: wrap; gap: 14px; }
       .cell { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; flex: 1 1 100%; }
@@ -377,16 +378,18 @@ export class EmOverview extends LitElement {
 
   private _chips(l: LiveValues) {
     const m = this.model;
-    const chip = (icon: string, label: string, value: string, color = "") =>
-      html`<div class="chip"><ha-icon .icon=${icon} style=${color ? `color:${color}` : ""}></ha-icon><span>${label}</span><span class="strong">${value}</span></div>`;
+    const chip = (icon: string, label: string, short: string, value: string, color = "", brief = value) =>
+      html`<div class="chip" title="${label}: ${value}"><ha-icon .icon=${icon} style=${color ? `color:${color}` : ""}></ha-icon><span class="long">${label}</span><span class="short">${short}</span>
+        <span class="strong long">${value}</span><span class="strong short">${brief}</span></div>`;
     const busiest = this._busiest(l);
+    const load = busiest?.share != null ? `${num(busiest.share * 100)}%` : "";
     return html`<div class="chips">
-      ${l.house !== null ? chip("mdi:lightning-bolt", t("chip.now"), watts(l.house), "var(--em-grid)") : nothing}
-      ${m?.hasSun ? chip("mdi:white-balance-sunny", t("chip.solar"), kwh(m.totals.day.solar), "var(--em-solar)") : nothing}
-      ${this.live?.month_peak_w ? chip("mdi:summit", t("chip.peak"), `${num(this.live.month_peak_w / 1000, 1)} kW`) : nothing}
-      ${busiest?.share != null ? chip("mdi:format-columns", busiest.name, t("chip.load", { pct: `${num(busiest.share * 100)}%` })) : nothing}
-      ${m && hasPrices(m, this.config) ? chip("mdi:cash", t("chip.cost"), money(monthTotal(m, this.config, this.live))) : nothing}
-      ${m && m.money.month.saved !== null ? chip("mdi:piggy-bank-outline", t("chip.saved"), money(m.money.month.saved), "var(--em-solar)") : nothing}
+      ${l.house !== null ? chip("mdi:lightning-bolt", t("chip.now"), t("chip.now"), watts(l.house), "var(--em-grid)") : nothing}
+      ${m?.hasSun ? chip("mdi:white-balance-sunny", t("chip.solar"), t("flow.solar"), kwh(m.totals.day.solar), "var(--em-solar)") : nothing}
+      ${this.live?.month_peak_w ? chip("mdi:summit", t("chip.peak"), t("chip.peak_short"), `${num(this.live.month_peak_w / 1000, 1)} kW`) : nothing}
+      ${load ? chip("mdi:format-columns", busiest!.name, busiest!.name, t("chip.load", { pct: load }), "", load) : nothing}
+      ${m && hasPrices(m, this.config) ? chip("mdi:cash", t("chip.cost"), t("cost.title"), money(monthTotal(m, this.config, this.live))) : nothing}
+      ${m && m.money.month.saved !== null ? chip("mdi:piggy-bank-outline", t("chip.saved"), t("chip.saved_short"), money(m.money.month.saved), "var(--em-solar)") : nothing}
     </div>`;
   }
 

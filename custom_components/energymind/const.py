@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 DOMAIN = "energymind"
-VERSION = "0.8.1"
+VERSION = "0.8.2"
 PLATFORMS = ["sensor"]
 
 STORAGE_KEY = DOMAIN

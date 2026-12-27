@@ -45,7 +45,7 @@ const oi = (e) => new Ws(typeof e == "string" ? e : e + "", void 0, ss), H = (e,
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const { is: ai, defineProperty: li, getOwnPropertyDescriptor: ci, getOwnPropertyNames: di, getOwnPropertySymbols: hi, getPrototypeOf: pi } = Object, Ee = globalThis, fs = Ee.trustedTypes, ui = fs ? fs.emptyScript : "", Vt = Ee.reactiveElementPolyfillSupport, ht = (e, t) => e, Pt = { toAttribute(e, t) {
+const { is: ai, defineProperty: li, getOwnPropertyDescriptor: ci, getOwnPropertyNames: di, getOwnPropertySymbols: hi, getPrototypeOf: pi } = Object, Ee = globalThis, fs = Ee.trustedTypes, ui = fs ? fs.emptyScript : "", Vt = Ee.reactiveElementPolyfillSupport, ht = (e, t) => e, Ot = { toAttribute(e, t) {
   switch (t) {
     case Boolean:
       e = e ? ui : null;
@@ -73,7 +73,7 @@ const { is: ai, defineProperty: li, getOwnPropertyDescriptor: ci, getOwnProperty
       }
   }
   return s;
-} }, is = (e, t) => !ai(e, t), vs = { attribute: !0, type: String, converter: Pt, reflect: !1, useDefault: !1, hasChanged: is };
+} }, is = (e, t) => !ai(e, t), vs = { attribute: !0, type: String, converter: Ot, reflect: !1, useDefault: !1, hasChanged: is };
 Symbol.metadata ?? (Symbol.metadata = Symbol("metadata")), Ee.litPropertyMetadata ?? (Ee.litPropertyMetadata = /* @__PURE__ */ new WeakMap());
 let Ye = class extends HTMLElement {
   static addInitializer(t) {
@@ -184,7 +184,7 @@ let Ye = class extends HTMLElement {
     var o;
     const i = this.constructor.elementProperties.get(t), n = this.constructor._$Eu(t, i);
     if (n !== void 0 && i.reflect === !0) {
-      const r = (((o = i.converter) == null ? void 0 : o.toAttribute) !== void 0 ? i.converter : Pt).toAttribute(s, i.type);
+      const r = (((o = i.converter) == null ? void 0 : o.toAttribute) !== void 0 ? i.converter : Ot).toAttribute(s, i.type);
       this._$Em = t, r == null ? this.removeAttribute(n) : this.setAttribute(n, r), this._$Em = null;
     }
   }
@@ -192,7 +192,7 @@ let Ye = class extends HTMLElement {
     var o, r;
     const i = this.constructor, n = i._$Eh.get(t);
     if (n !== void 0 && this._$Em !== n) {
-      const l = i.getPropertyOptions(n), c = typeof l.converter == "function" ? { fromAttribute: l.converter } : ((o = l.converter) == null ? void 0 : o.fromAttribute) !== void 0 ? l.converter : Pt;
+      const l = i.getPropertyOptions(n), c = typeof l.converter == "function" ? { fromAttribute: l.converter } : ((o = l.converter) == null ? void 0 : o.fromAttribute) !== void 0 ? l.converter : Ot;
       this._$Em = n;
       const h = c.fromAttribute(s, l.type);
       this[n] = h ?? ((r = this._$Ej) == null ? void 0 : r.get(n)) ?? h, this._$Em = null;
@@ -296,10 +296,10 @@ const fi = (e, t) => {
   let n, o = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", r = lt;
   for (let l = 0; l < s; l++) {
     const c = e[l];
-    let h, f, m = -1, p = 0;
-    for (; p < c.length && (r.lastIndex = p, f = r.exec(c), f !== null); ) p = r.lastIndex, r === lt ? f[1] === "!--" ? r = bs : f[1] !== void 0 ? r = $s : f[2] !== void 0 ? (Rs.test(f[2]) && (n = RegExp("</" + f[2], "g")), r = Ce) : f[3] !== void 0 && (r = Ce) : r === Ce ? f[0] === ">" ? (r = n ?? lt, m = -1) : f[1] === void 0 ? m = -2 : (m = r.lastIndex - f[2].length, h = f[1], r = f[3] === void 0 ? Ce : f[3] === '"' ? xs : ws) : r === xs || r === ws ? r = Ce : r === bs || r === $s ? r = lt : (r = Ce, n = void 0);
+    let h, f, u = -1, p = 0;
+    for (; p < c.length && (r.lastIndex = p, f = r.exec(c), f !== null); ) p = r.lastIndex, r === lt ? f[1] === "!--" ? r = bs : f[1] !== void 0 ? r = $s : f[2] !== void 0 ? (Rs.test(f[2]) && (n = RegExp("</" + f[2], "g")), r = Ce) : f[3] !== void 0 && (r = Ce) : r === Ce ? f[0] === ">" ? (r = n ?? lt, u = -1) : f[1] === void 0 ? u = -2 : (u = r.lastIndex - f[2].length, h = f[1], r = f[3] === void 0 ? Ce : f[3] === '"' ? xs : ws) : r === xs || r === ws ? r = Ce : r === bs || r === $s ? r = lt : (r = Ce, n = void 0);
     const y = r === Ce && e[l + 1].startsWith("/>") ? " " : "";
-    o += r === lt ? c + mi : m >= 0 ? (i.push(h), c.slice(0, m) + Ls + c.slice(m) + xe + y) : c + xe + (m === -2 ? l : y);
+    o += r === lt ? c + mi : u >= 0 ? (i.push(h), c.slice(0, u) + Ls + c.slice(u) + xe + y) : c + xe + (u === -2 ? l : y);
   }
   return [Is(e, o + (e[s] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), i];
 };
@@ -310,27 +310,27 @@ class _t {
     let o = 0, r = 0;
     const l = t.length - 1, c = this.parts, [h, f] = fi(t, s);
     if (this.el = _t.createElement(h, i), Te.currentNode = this.el.content, s === 2 || s === 3) {
-      const m = this.el.content.firstChild;
-      m.replaceWith(...m.childNodes);
+      const u = this.el.content.firstChild;
+      u.replaceWith(...u.childNodes);
     }
     for (; (n = Te.nextNode()) !== null && c.length < l; ) {
       if (n.nodeType === 1) {
-        if (n.hasAttributes()) for (const m of n.getAttributeNames()) if (m.endsWith(Ls)) {
-          const p = f[r++], y = n.getAttribute(m).split(xe), _ = /([.?@])?(.*)/.exec(p);
-          c.push({ type: 1, index: o, name: _[2], strings: y, ctor: _[1] === "." ? _i : _[1] === "?" ? yi : _[1] === "@" ? bi : Wt }), n.removeAttribute(m);
-        } else m.startsWith(xe) && (c.push({ type: 6, index: o }), n.removeAttribute(m));
+        if (n.hasAttributes()) for (const u of n.getAttributeNames()) if (u.endsWith(Ls)) {
+          const p = f[r++], y = n.getAttribute(u).split(xe), _ = /([.?@])?(.*)/.exec(p);
+          c.push({ type: 1, index: o, name: _[2], strings: y, ctor: _[1] === "." ? _i : _[1] === "?" ? yi : _[1] === "@" ? bi : Wt }), n.removeAttribute(u);
+        } else u.startsWith(xe) && (c.push({ type: 6, index: o }), n.removeAttribute(u));
         if (Rs.test(n.tagName)) {
-          const m = n.textContent.split(xe), p = m.length - 1;
+          const u = n.textContent.split(xe), p = u.length - 1;
           if (p > 0) {
             n.textContent = Dt ? Dt.emptyScript : "";
-            for (let y = 0; y < p; y++) n.append(m[y], ft()), Te.nextNode(), c.push({ type: 2, index: ++o });
-            n.append(m[p], ft());
+            for (let y = 0; y < p; y++) n.append(u[y], ft()), Te.nextNode(), c.push({ type: 2, index: ++o });
+            n.append(u[p], ft());
           }
         }
       } else if (n.nodeType === 8) if (n.data === Us) c.push({ type: 2, index: o });
       else {
-        let m = -1;
-        for (; (m = n.data.indexOf(xe, m + 1)) !== -1; ) c.push({ type: 7, index: o }), m += xe.length - 1;
+        let u = -1;
+        for (; (u = n.data.indexOf(xe, u + 1)) !== -1; ) c.push({ type: 7, index: o }), u += xe.length - 1;
       }
       o++;
     }
@@ -566,7 +566,7 @@ const G = (e) => (t, s) => {
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const ki = { attribute: !0, type: String, converter: Pt, reflect: !1, hasChanged: is }, Ei = (e = ki, t, s) => {
+const ki = { attribute: !0, type: String, converter: Ot, reflect: !1, hasChanged: is }, Ei = (e = ki, t, s) => {
   const { kind: i, metadata: n } = s;
   let o = globalThis.litPropertyMetadata.get(n);
   if (o === void 0 && globalThis.litPropertyMetadata.set(n, o = /* @__PURE__ */ new Map()), i === "setter" && ((e = Object.create(e)).wrapped = !0), o.set(s.name, e), i === "accessor") {
@@ -623,7 +623,7 @@ function Lt(e, t) {
     } });
   };
 }
-const ce = (e, t, s = {}) => e.connection.sendMessagePromise({ type: t, ...s }), Ai = (e) => ce(e, "energymind/config"), Vs = (e, t) => ce(e, "energymind/settings/save", { settings: t }), Ze = (e, t, s) => ce(e, "energymind/items/save", { collection: t, items: s }), Mi = (e, t, s) => ce(e, "energymind/items/delete", { collection: t, item_id: s }), zi = (e, t, s) => ce(e, "energymind/items/reorder", { collection: t, order: s }), Ci = (e, t, s) => ce(e, "energymind/peaks/set", { month: t, w: s }), Ss = (e) => ce(e, "energymind/me"), ji = (e, t) => ce(e, "energymind/me/save", { ...t, language: e.language }), Oi = (e) => ce(e, "energymind/me/test"), Pi = (e, t) => e.connection.subscribeMessage(t, { type: "energymind/subscribe" }), Di = (e) => ce(e, "energy/get_prefs"), xt = (e, t, s, i, n) => t.length ? ce(e, "recorder/statistics_during_period", {
+const ce = (e, t, s = {}) => e.connection.sendMessagePromise({ type: t, ...s }), Ai = (e) => ce(e, "energymind/config"), Vs = (e, t) => ce(e, "energymind/settings/save", { settings: t }), Ze = (e, t, s) => ce(e, "energymind/items/save", { collection: t, items: s }), Mi = (e, t, s) => ce(e, "energymind/items/delete", { collection: t, item_id: s }), zi = (e, t, s) => ce(e, "energymind/items/reorder", { collection: t, order: s }), Ci = (e, t, s) => ce(e, "energymind/peaks/set", { month: t, w: s }), Ss = (e) => ce(e, "energymind/me"), ji = (e, t) => ce(e, "energymind/me/save", { ...t, language: e.language }), Pi = (e) => ce(e, "energymind/me/test"), Oi = (e, t) => e.connection.subscribeMessage(t, { type: "energymind/subscribe" }), Di = (e) => ce(e, "energy/get_prefs"), xt = (e, t, s, i, n) => t.length ? ce(e, "recorder/statistics_during_period", {
   start_time: s.toISOString(),
   ...n ? { end_time: n.toISOString() } : {},
   statistic_ids: t,
@@ -634,7 +634,7 @@ const ce = (e, t, s = {}) => e.connection.sendMessagePromise({ type: t, ...s }),
 let Ve = "nl-BE", He = "EUR";
 const Ti = (e, t) => {
   Ve = e.toLowerCase().startsWith("nl") ? "nl-BE" : e || "en-GB", He = t || "EUR";
-}, Tt = () => Ve, M = (e, t = 0) => e == null || !Number.isFinite(e) ? "–" : e.toLocaleString(Ve, { minimumFractionDigits: t, maximumFractionDigits: t }), Pe = (e, t, s = "long") => (/* @__PURE__ */ new Date(`${e}-15T12:00:00Z`)).toLocaleDateString(Ve, { month: s, ...e.startsWith(t) || s === "short" ? {} : { year: "numeric" } }), Bs = (e) => {
+}, Tt = () => Ve, M = (e, t = 0) => e == null || !Number.isFinite(e) ? "–" : e.toLocaleString(Ve, { minimumFractionDigits: t, maximumFractionDigits: t }), Oe = (e, t, s = "long") => (/* @__PURE__ */ new Date(`${e}-15T12:00:00Z`)).toLocaleDateString(Ve, { month: s, ...e.startsWith(t) || s === "short" ? {} : { year: "numeric" } }), Bs = (e) => {
   const t = Math.round(e * 100);
   return t === 0 ? "= 0%" : `${t > 0 ? "▲" : "▼"} ${M(Math.abs(t))}%`;
 }, re = (e) => {
@@ -708,6 +708,8 @@ const Ti = (e, t) => {
   "chip.load": "{pct} belast",
   "chip.cost": "Kosten deze maand",
   "chip.saved": "Bespaard deze maand",
+  "chip.saved_short": "Bespaard",
+  "chip.peak_short": "Piek",
   "cost.title": "Kosten",
   "cost.import": "Stroom van het net",
   "cost.export": "Vergoeding teruglevering",
@@ -961,6 +963,8 @@ const Ti = (e, t) => {
   "chip.load": "{pct} loaded",
   "chip.cost": "Costs this month",
   "chip.saved": "Saved this month",
+  "chip.saved_short": "Saved",
+  "chip.peak_short": "Peak",
   "cost.title": "Costs",
   "cost.import": "Electricity from the grid",
   "cost.export": "Paid for returned power",
@@ -1267,12 +1271,12 @@ class Vi {
 }
 const Bi = (e, t) => Array.from({ length: Math.round((t - e) / pe) }, (s, i) => e + i * pe);
 function Fi(e, t, s, i, n, o, r = () => 1) {
-  const l = new Vi(t, s), c = tt(s, i), h = ge(c.year, c.month, c.day, i), f = ge(c.year, c.month, c.day + 1, i), m = Bi(h, f), p = new Date(Date.UTC(c.year, c.month, 0)).getUTCDate(), y = ($) => ge(c.year, c.month, $, i), _ = Math.floor(s / De) * De, E = {
+  const l = new Vi(t, s), c = tt(s, i), h = ge(c.year, c.month, c.day, i), f = ge(c.year, c.month, c.day + 1, i), u = Bi(h, f), p = new Date(Date.UTC(c.year, c.month, 0)).getUTCDate(), y = ($) => ge(c.year, c.month, $, i), _ = Math.floor(s / De) * De, E = {
     now: Array.from({ length: 12 }, ($, x) => {
       const k = _ - (12 - x) * De;
       return { start: k, end: k + De, tick: x % 2 ? Gt(k + De, i) : "", title: `${Gt(k, i)}–${Gt(k + De, i)}` };
     }),
-    day: m.map(($) => {
+    day: u.map(($) => {
       const x = tt($, i).hour;
       return { start: $, end: $ + pe, tick: x % 3 === 0 ? `${x}` : "", title: `${x}:00–${(x + 1) % 24}:00` };
     }),
@@ -1282,12 +1286,12 @@ function Fi(e, t, s, i, n, o, r = () => 1) {
       tick: x === 0 || (x + 1) % 5 === 0 ? `${x + 1}` : "",
       title: `${x + 1} ${n}`
     }))
-  }, w = ($, x) => !$.energy && !$.power ? E[x].map((k) => k.start <= s ? 0 : null) : x === "now" ? E.now.map((k, j) => l.fineValue($, k.start) ?? (j >= 10 ? null : 0)) : x === "day" ? m.map((k) => k > s ? null : l.hour($, k) ?? 0) : E.month.map((k, j) => k.start > s ? null : j + 1 === c.day ? m.reduce((I, P) => I + (P > s ? 0 : l.hour($, P) ?? 0), 0) : l.day($, k.start, k.end) ?? 0), b = ($) => e.sources.filter((x) => x.kind === $), A = b("grid"), O = b("solar"), D = e.devices.filter(($) => !$.parent_id), u = ($) => {
-    const x = E[$].length, k = (N) => Ke(N.map((T) => w(T, $)), x).map((T, te) => E[$][te].start > s ? null : T), j = Object.fromEntries(e.devices.map((N) => [N.id, w(he(N), $)])), I = k(A.map(Je)), P = k(A.map(Xe)), R = k(O.map(he)), W = Ke(D.map((N) => j[N.id]), x), B = kt(R, P, (N, Y) => Math.max(0, N - Y)), Q = A.length ? kt(I, B, (N, Y) => N + Y) : E[$].map((N, Y) => N.start > s ? null : W[Y]);
+  }, w = ($, x) => !$.energy && !$.power ? E[x].map((k) => k.start <= s ? 0 : null) : x === "now" ? E.now.map((k, j) => l.fineValue($, k.start) ?? (j >= 10 ? null : 0)) : x === "day" ? u.map((k) => k > s ? null : l.hour($, k) ?? 0) : E.month.map((k, j) => k.start > s ? null : j + 1 === c.day ? u.reduce((I, O) => I + (O > s ? 0 : l.hour($, O) ?? 0), 0) : l.day($, k.start, k.end) ?? 0), b = ($) => e.sources.filter((x) => x.kind === $), A = b("grid"), P = b("solar"), D = e.devices.filter(($) => !$.parent_id), m = ($) => {
+    const x = E[$].length, k = (N) => Ke(N.map((T) => w(T, $)), x).map((T, te) => E[$][te].start > s ? null : T), j = Object.fromEntries(e.devices.map((N) => [N.id, w(he(N), $)])), I = k(A.map(Je)), O = k(A.map(Xe)), R = k(P.map(he)), W = Ke(D.map((N) => j[N.id]), x), B = kt(R, O, (N, Y) => Math.max(0, N - Y)), Q = A.length ? kt(I, B, (N, Y) => N + Y) : E[$].map((N, Y) => N.start > s ? null : W[Y]);
     return {
       buckets: E[$],
       import: I,
-      export: P,
+      export: O,
       solar: R,
       house: Q,
       solarUsed: B,
@@ -1297,8 +1301,8 @@ function Fi(e, t, s, i, n, o, r = () => 1) {
       unmeasured: kt(Q, W, (N, Y) => Math.max(0, N - Y)),
       phases: Object.fromEntries(e.phases.map((N) => [N.id, w(he(N), $)]))
     };
-  }, S = { now: u("now"), day: u("day"), month: u("month") }, C = Object.fromEntries(["now", "day", "month"].map(($) => {
-    const x = S[$], k = (j) => Object.fromEntries(Object.entries(j).map(([I, P]) => [I, F(P)]));
+  }, S = { now: m("now"), day: m("day"), month: m("month") }, C = Object.fromEntries(["now", "day", "month"].map(($) => {
+    const x = S[$], k = (j) => Object.fromEntries(Object.entries(j).map(([I, O]) => [I, F(O)]));
     return [$, {
       import: F(x.import),
       export: F(x.export),
@@ -1317,10 +1321,10 @@ function Fi(e, t, s, i, n, o, r = () => 1) {
   }, $e = ($, x, k, j) => x ? K(l.mean(x, k, j), x) : $, Ge = ($, x) => x ? $.export_price !== null || !!$.export_price_entity : $.price !== null || !!$.price_entity, Ae = ($, x, k, j = !1) => {
     const I = $.filter((W) => Ge(W, j));
     if (!I.length) return null;
-    const P = (W, B, Q, N) => {
+    const O = (W, B, Q, N) => {
       const Y = j ? $e(W.export_price, W.export_price_entity, Q, N) : $e(W.price, W.price_entity, Q, N);
       return B === null || Y === null ? null : B * Y;
-    }, R = Ke(I.map((W) => w(x(W), k).map((B, Q) => P(W, B, E[k][Q], k))), E[k].length);
+    }, R = Ke(I.map((W) => w(x(W), k).map((B, Q) => O(W, B, E[k][Q], k))), E[k].length);
     return k === "month" && (R[c.day - 1] = F(Ae($, x, "day", j))), R;
   }, ls = ($) => ({
     import: Ae(A, Je, $),
@@ -1328,34 +1332,34 @@ function Fi(e, t, s, i, n, o, r = () => 1) {
     gas: Ae(b("gas"), oe, $),
     water: Ae(b("water"), oe, $)
   }), cs = { day: ls("day"), month: ls("month") }, ds = ($) => {
-    const x = (B) => B ? F(B) : null, k = cs[$], j = x(k.import), I = C[$].import, P = A.find((B) => Ge(B, !1)), R = j !== null && I > 0.01 ? j / I : P ? $e(P.price, P.price_entity, E[$][0], $) : null, W = x(k.export);
+    const x = (B) => B ? F(B) : null, k = cs[$], j = x(k.import), I = C[$].import, O = A.find((B) => Ge(B, !1)), R = j !== null && I > 0.01 ? j / I : O ? $e(O.price, O.price_entity, E[$][0], $) : null, W = x(k.export);
     return {
       cost: j === null ? null : j - (W ?? 0),
       perKwh: R,
-      saved: O.length && R !== null ? C[$].solarUsed * R + (W ?? 0) : null,
+      saved: P.length && R !== null ? C[$].solarUsed * R + (W ?? 0) : null,
       gas: x(k.gas),
       water: x(k.water)
     };
-  }, Ht = m.filter(($) => $ <= s).length, Qs = (s - m[Ht - 1]) / pe, wt = ($) => {
+  }, Ht = u.filter(($) => $ <= s).length, Qs = (s - u[Ht - 1]) / pe, wt = ($) => {
     let x = 0, k = 0;
     for (let j = 1; j <= 7; j++) {
       const I = ge(c.year, c.month, c.day - j, i);
-      let P = null;
+      let O = null;
       for (let R = 0; R < Ht; R++)
         for (const { ref: W, sign: B } of $) {
           const Q = l.hour(W, I + R * pe);
-          Q !== null && (P = (P ?? 0) + B * Q * (R === Ht - 1 ? Qs : 1));
+          Q !== null && (O = (O ?? 0) + B * Q * (R === Ht - 1 ? Qs : 1));
         }
-      P !== null && (x += P, k++);
+      O !== null && (x += O, k++);
     }
     return k >= 3 ? x / k : null;
-  }, Me = ($, x = 1) => $.filter((k) => k.energy || k.power).map((k) => ({ ref: k, sign: x })), ei = A.length ? [...Me(A.map(Je)), ...Me(O.map(he)), ...Me(A.map(Xe), -1)] : Me(D.map(he)), ti = {
+  }, Me = ($, x = 1) => $.filter((k) => k.energy || k.power).map((k) => ({ ref: k, sign: x })), ei = A.length ? [...Me(A.map(Je)), ...Me(P.map(he)), ...Me(A.map(Xe), -1)] : Me(D.map(he)), ti = {
     house: Ne(C.day.house, wt(ei)),
-    solar: Ne(C.day.solar, wt(Me(O.map(he)))),
+    solar: Ne(C.day.solar, wt(Me(P.map(he)))),
     gas: Ne(C.day.gas, wt(Me(b("gas").map(oe)))),
     water: Ne(C.day.water, wt(Me(b("water").map(oe))))
   }, si = ($) => {
-    const x = new Date(Date.UTC(c.year, c.month - 1 - $, 1)), k = new Date(Date.UTC(c.year, c.month - $, 0)).getUTCDate(), j = Array.from({ length: k + 1 }, (T, te) => ge(c.year, c.month - $, te + 1, i)), I = (T) => j.slice(0, -1).map((te, at) => T.energy || T.power ? l.day(T, te, j[at + 1]) : null), P = (T) => T.length ? Ke(T.map(I), k) : Array(k).fill(null), R = (T, te, at = !1) => {
+    const x = new Date(Date.UTC(c.year, c.month - 1 - $, 1)), k = new Date(Date.UTC(c.year, c.month - $, 0)).getUTCDate(), j = Array.from({ length: k + 1 }, (T, te) => ge(c.year, c.month - $, te + 1, i)), I = (T) => j.slice(0, -1).map((te, at) => T.energy || T.power ? l.day(T, te, j[at + 1]) : null), O = (T) => T.length ? Ke(T.map(I), k) : Array(k).fill(null), R = (T, te, at = !1) => {
       const hs = T.filter((ze) => Ge(ze, at));
       return hs.length ? Ke(hs.map((ze) => {
         const It = at ? ze.export_price_entity : ze.price_entity;
@@ -1364,15 +1368,15 @@ function Fi(e, t, s, i, n, o, r = () => 1) {
           return ps === null || us === null ? null : ps * us;
         });
       }), k) : null;
-    }, W = Object.fromEntries(e.devices.map((T) => [T.id, I(he(T))])), B = D.length ? Ke(D.map((T) => W[T.id]), k) : Array(k).fill(null), Q = P(O.map(he)), N = P(A.map(Xe)), Y = A.length ? P(A.map(Je)).map((T, te) => T === null ? null : T + Math.max(0, (Q[te] ?? 0) - (N[te] ?? 0))) : B;
+    }, W = Object.fromEntries(e.devices.map((T) => [T.id, I(he(T))])), B = D.length ? Ke(D.map((T) => W[T.id]), k) : Array(k).fill(null), Q = O(P.map(he)), N = O(A.map(Xe)), Y = A.length ? O(A.map(Je)).map((T, te) => T === null ? null : T + Math.max(0, (Q[te] ?? 0) - (N[te] ?? 0))) : B;
     return {
       key: x.toISOString().slice(0, 7),
       house: Y,
       solar: Q,
       devices: W,
       unmeasured: kt(Y, B, (T, te) => Math.max(0, T - te)),
-      gas: P(b("gas").map(oe)),
-      water: P(b("water").map(oe)),
+      gas: O(b("gas").map(oe)),
+      water: O(b("water").map(oe)),
       costs: { import: R(A, Je), export: R(A, Xe, !0), gas: R(b("gas"), oe), water: R(b("water"), oe) }
     };
   }, ii = Array.from({ length: Zs }, ($, x) => si(x + 1)).filter(($) => [$.house, $.solar, $.gas, $.water].some((x) => x.some((k) => k !== null)));
@@ -1380,7 +1384,7 @@ function Fi(e, t, s, i, n, o, r = () => 1) {
     ranges: S,
     totals: C,
     costs: cs,
-    hasSun: O.length > 0,
+    hasSun: P.length > 0,
     money: { day: ds("day"), month: ds("month") },
     compare: { day: ti },
     months: ii,
@@ -1412,13 +1416,13 @@ function Gi(e, t, s) {
   const h = e.sources.filter((_) => _.kind === "solar");
   if (h.some((_) => _.power_entity)) for (const _ of h) r += Math.max(0, ct(t, _.power_entity) ?? 0);
   else h.length && (r = i(c == null ? void 0 : c.solar) ?? 0);
-  const f = Object.fromEntries(e.devices.map((_) => [_.id, _.power_entity ? ct(t, _.power_entity) : i(c == null ? void 0 : c.devices[_.id])])), m = e.devices.filter((_) => !_.parent_id).reduce((_, E) => _ + Math.max(0, f[E.id] ?? 0), 0), p = l.length ? n === null ? null : Math.max(0, n - o + r) : e.devices.length ? m : null, y = Object.fromEntries(e.phases.map((_) => {
+  const f = Object.fromEntries(e.devices.map((_) => [_.id, _.power_entity ? ct(t, _.power_entity) : i(c == null ? void 0 : c.devices[_.id])])), u = e.devices.filter((_) => !_.parent_id).reduce((_, E) => _ + Math.max(0, f[E.id] ?? 0), 0), p = l.length ? n === null ? null : Math.max(0, n - o + r) : e.devices.length ? u : null, y = Object.fromEntries(e.phases.map((_) => {
     var A;
     const E = st(t, _.voltage_entity);
     let w = _.power_entity ? ct(t, _.power_entity) : null, b = st(t, _.current_entity);
     return b !== null && ((A = t[_.current_entity]) == null ? void 0 : A.attributes.unit_of_measurement) === "mA" && (b /= 1e3), b === null && w !== null && (b = Math.abs(w) / (E || 230)), w === null && b !== null && (w = b * (E || 230)), [_.id, { w, a: b, v: E }];
   }));
-  return { import: n, export: o, solar: r, house: p, devices: f, unmeasured: p === null ? null : Math.max(0, p - m), phases: y };
+  return { import: n, export: o, solar: r, house: p, devices: f, unmeasured: p === null ? null : Math.max(0, p - u), phases: y };
 }
 const Z = H`
   :host {
@@ -1546,7 +1550,7 @@ const { I: Ji } = wi, Cs = (e) => e, js = () => document.createComment(""), dt =
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const Os = (e, t, s) => {
+const Ps = (e, t, s) => {
   const i = /* @__PURE__ */ new Map();
   for (let n = t; n <= s; n++) i.set(e[n], n);
   return i;
@@ -1569,28 +1573,28 @@ const Os = (e, t, s) => {
     const n = en(e), { values: o, keys: r } = this.dt(t, s, i);
     if (!Array.isArray(n)) return this.ut = r, o;
     const l = this.ut ?? (this.ut = []), c = [];
-    let h, f, m = 0, p = n.length - 1, y = 0, _ = o.length - 1;
-    for (; m <= p && y <= _; ) if (n[m] === null) m++;
+    let h, f, u = 0, p = n.length - 1, y = 0, _ = o.length - 1;
+    for (; u <= p && y <= _; ) if (n[u] === null) u++;
     else if (n[p] === null) p--;
-    else if (l[m] === r[y]) c[y] = je(n[m], o[y]), m++, y++;
+    else if (l[u] === r[y]) c[y] = je(n[u], o[y]), u++, y++;
     else if (l[p] === r[_]) c[_] = je(n[p], o[_]), p--, _--;
-    else if (l[m] === r[_]) c[_] = je(n[m], o[_]), dt(e, c[_ + 1], n[m]), m++, _--;
-    else if (l[p] === r[y]) c[y] = je(n[p], o[y]), dt(e, n[m], n[p]), p--, y++;
-    else if (h === void 0 && (h = Os(r, y, _), f = Os(l, m, p)), h.has(l[m])) if (h.has(l[p])) {
+    else if (l[u] === r[_]) c[_] = je(n[u], o[_]), dt(e, c[_ + 1], n[u]), u++, _--;
+    else if (l[p] === r[y]) c[y] = je(n[p], o[y]), dt(e, n[u], n[p]), p--, y++;
+    else if (h === void 0 && (h = Ps(r, y, _), f = Ps(l, u, p)), h.has(l[u])) if (h.has(l[p])) {
       const E = f.get(r[y]), w = E !== void 0 ? n[E] : null;
       if (w === null) {
-        const b = dt(e, n[m]);
+        const b = dt(e, n[u]);
         je(b, o[y]), c[y] = b;
-      } else c[y] = je(w, o[y]), dt(e, n[m], w), n[E] = null;
+      } else c[y] = je(w, o[y]), dt(e, n[u], w), n[E] = null;
       y++;
     } else Kt(n[p]), p--;
-    else Kt(n[m]), m++;
+    else Kt(n[u]), u++;
     for (; y <= _; ) {
       const E = dt(e, c[_ + 1]);
       je(E, o[y]), c[y++] = E;
     }
-    for (; m <= p; ) {
-      const E = n[m++];
+    for (; u <= p; ) {
+      const E = n[u++];
       E !== null && Kt(E);
     }
     return this.ut = r, Qi(e, c), Re;
@@ -1607,13 +1611,13 @@ const Os = (e, t, s) => {
   { id: "phases", size: "m", views: ["now", "day", "month"] },
   { id: "devices", size: "l", views: ["now", "day", "month"] }
 ], sn = ["flow", "phases"], Yt = mt.map((e) => e.id);
-function Oe(e) {
+function Pe(e) {
   const t = Yt.filter((s) => e == null ? void 0 : e.includes(s)).sort((s, i) => e.indexOf(s) - e.indexOf(i));
   return Yt.forEach((s, i) => {
     t.includes(s) || t.splice(i ? t.indexOf(Yt[i - 1]) + 1 : 0, 0, s);
   }), t;
 }
-function Ps(e, t, s) {
+function Os(e, t, s) {
   const i = e.indexOf(s), n = e.filter((o) => o !== t);
   return [...n.slice(0, i), t, ...n.slice(i)];
 }
@@ -1672,7 +1676,7 @@ let ee = class extends L {
     const e = this.buckets.map((w, b) => this._sum(b)), t = Math.max(0, ...e.map((w) => w ?? 0)), s = Math.max(t, ...this.buckets.map((w, b) => {
       var A;
       return ((A = this.ghost) == null ? void 0 : A.values[b]) ?? 0;
-    })), i = s > 0 ? an.find((w) => s / w <= 5) ?? 1e3 : 1, n = Math.max(1, Math.ceil(s / i - 1e-9)) * i, o = Math.max(0, ...(((_ = this.below) == null ? void 0 : _.values) ?? []).map((w) => w ?? 0)), r = o > 5e-4 ? Math.max(o * 1.15, n * 0.05) : 0, l = (w) => `${w / (n + r) * 100}%`, c = Array.from({ length: Math.round(n / i) + 1 }, (w, b) => b * i), h = i < 0.01 ? 3 : i < 0.1 ? 2 : i < 1 ? 1 : 0, f = this.lead && this.stacks[0] ? this.stacks[0].values : e, m = f.reduce((w, b, A) => (b ?? 0) > (f[w] ?? 0) ? A : w, 0), p = this._at !== null && this._at < e.length && (e[this._at] !== null || (((E = this.ghost) == null ? void 0 : E.values[this._at]) ?? null) !== null) ? this._at : null, y = p !== null ? this._read(p) : this.summary || (t > 0 ? a("bars.highest", { v: this._read(m) }) : "");
+    })), i = s > 0 ? an.find((w) => s / w <= 5) ?? 1e3 : 1, n = Math.max(1, Math.ceil(s / i - 1e-9)) * i, o = Math.max(0, ...(((_ = this.below) == null ? void 0 : _.values) ?? []).map((w) => w ?? 0)), r = o > 5e-4 ? Math.max(o * 1.15, n * 0.05) : 0, l = (w) => `${w / (n + r) * 100}%`, c = Array.from({ length: Math.round(n / i) + 1 }, (w, b) => b * i), h = i < 0.01 ? 3 : i < 0.1 ? 2 : i < 1 ? 1 : 0, f = this.lead && this.stacks[0] ? this.stacks[0].values : e, u = f.reduce((w, b, A) => (b ?? 0) > (f[w] ?? 0) ? A : w, 0), p = this._at !== null && this._at < e.length && (e[this._at] !== null || (((E = this.ghost) == null ? void 0 : E.values[this._at]) ?? null) !== null) ? this._at : null, y = p !== null ? this._read(p) : this.summary || (t > 0 ? a("bars.highest", { v: this._read(u) }) : "");
     return d`
       <div class="out">${y}</div>
       <div class="grid">
@@ -1681,18 +1685,18 @@ let ee = class extends L {
         <div class="plot" role="img" aria-label=${y} @pointerleave=${() => this._at = null}>
           ${c.map((w) => d`<div class="line ${w === 0 ? "zero" : ""}" style="bottom:${l(r + w)}"></div>`)}
           <div class="bars">${this.buckets.map((w, b) => {
-      var D, u;
+      var D, m;
       let A = 0;
-      const O = this.stacks.reduce((S, C, K) => (C.values[b] ?? 0) > 0 ? K : S, -1);
+      const P = this.stacks.reduce((S, C, K) => (C.values[b] ?? 0) > 0 ? K : S, -1);
       return d`<div class="bar ${p === b ? "on" : ""}" @pointerenter=${() => this._at = b}>
               ${(((D = this.ghost) == null ? void 0 : D.values[b]) ?? 0) > 0 ? d`<i class="ghost" style="bottom:${l(r)};height:${l(this.ghost.values[b])}"></i>` : g}
               ${this.stacks.map((S, C) => {
         const K = S.values[b] ?? 0;
         if (K <= 0) return g;
-        const $e = d`<i class=${C === O ? "top" : ""} style="bottom:${l(r + A)};height:${l(K)};--c:${S.color};background:${S.color}"></i>`;
+        const $e = d`<i class=${C === P ? "top" : ""} style="bottom:${l(r + A)};height:${l(K)};--c:${S.color};background:${S.color}"></i>`;
         return A += K, $e;
       })}
-              ${(((u = this.below) == null ? void 0 : u.values[b]) ?? 0) > 0 ? d`<i class="neg" style="top:${l(n)};height:${l(this.below.values[b])};background:${this.below.color}"></i>` : g}
+              ${(((m = this.below) == null ? void 0 : m.values[b]) ?? 0) > 0 ? d`<i class="neg" style="top:${l(n)};height:${l(this.below.values[b])};background:${this.below.color}"></i>` : g}
             </div>`;
     })}</div>
         </div>
@@ -2005,33 +2009,33 @@ let fe = class extends L {
       ${i ? ks`<circle r="4.5" style="fill:${s};offset-path:path('${e}');animation-duration:${n.toFixed(1)}s"></circle>` : g}`;
   }
   render() {
-    const e = this.live, t = this.range === "now" ? Qe : se, s = this.range === "now" ? 1 : 5e-3, i = e.house ?? 0, n = this.devices.filter((u) => !u.parent_id && (e.devices[u.id] ?? 0) >= s).sort((u, S) => e.devices[S.id] - e.devices[u.id]), o = n.slice(0, 4), r = Math.max(0, i - o.reduce((u, S) => u + e.devices[S.id], 0)), l = o.map((u) => ({ name: u.name, w: e.devices[u.id], icon: ke(u), rest: !1 }));
+    const e = this.live, t = this.range === "now" ? Qe : se, s = this.range === "now" ? 1 : 5e-3, i = e.house ?? 0, n = this.devices.filter((m) => !m.parent_id && (e.devices[m.id] ?? 0) >= s).sort((m, S) => e.devices[S.id] - e.devices[m.id]), o = n.slice(0, 4), r = Math.max(0, i - o.reduce((m, S) => m + e.devices[S.id], 0)), l = o.map((m) => ({ name: m.name, w: e.devices[m.id], icon: ke(m), rest: !1 }));
     this.grid && e.house !== null && l.push({ name: a(n.length > 4 ? "flow.rest" : "flow.unmeasured"), w: r, icon: "mdi:help-circle-outline", rest: !0 });
-    const c = this._narrow, h = c ? 176 : 214, f = c ? 206 : 236, m = c ? 114 : 140, p = c ? 0 : 4, y = c ? 300 : h - (l.length - 1) * Et / 2, _ = c ? 316 : 590, E = c ? l.length ? y + (l.length - 1) * Et + 30 : 260 : 400, w = p + 92, b = (u) => {
-      const S = y + u * Et, C = f + 52;
+    const c = this._narrow, h = c ? 176 : 214, f = c ? 206 : 236, u = c ? 114 : 140, p = c ? 0 : 4, y = c ? 300 : h - (l.length - 1) * Et / 2, _ = c ? 316 : 590, E = c ? l.length ? y + (l.length - 1) * Et + 30 : 260 : 400, w = p + 92, b = (m) => {
+      const S = y + m * Et, C = f + 52;
       return c ? `M${C} ${h + 52}L${C} ${S - 18}Q${C} ${S} ${C - 18} ${S}L206 ${S}` : `M340 ${h}C380 ${h} 370 ${S} 410 ${S}`;
-    }, A = c ? 24 : 36, O = A + 84, D = `${a("flow.grid")} ${t(e.import)}, ${a("flow.solar")} ${t(e.solar)}, ${a("flow.home")} ${t(e.house)}`;
+    }, A = c ? 24 : 36, P = A + 84, D = `${a("flow.grid")} ${t(e.import)}, ${a("flow.solar")} ${t(e.solar)}, ${a("flow.home")} ${t(e.house)}`;
     return d`<section class="card pad" aria-label=${a("flow.title")}>
       <div class="head"><h2>${a("flow.title")}</h2><em-segmented .options=${Le()} .value=${this.range}></em-segmented></div>
       <div class="scroll"><div class="area" style="width:${_}px;height:${E}px">
         <svg width=${_} height=${E} role="img" aria-label=${D}>
           ${this.grid ? this._wire(`M${w} ${h + 4}L${f} ${h + 4}`, e.import ?? 0, "var(--em-grid)") : g}
-          ${this.solar && this.grid ? this._wire(`M${m + 34} ${O}C${m + 34} ${h - 30} ${w + 40} ${h - 10} ${w} ${h - 10}`, e.export, "var(--em-export)") : g}
-          ${this.solar ? this._wire(`M${m + 50} ${O}C${m + 50} ${h - 30} ${f - 40} ${h - 10} ${f} ${h - 10}`, Math.max(0, e.solar - e.export), "var(--em-solar)") : g}
-          ${l.map((u, S) => this._wire(b(S), u.w, u.rest ? "var(--secondary-text-color)" : "var(--em-grid)"))}
+          ${this.solar && this.grid ? this._wire(`M${u + 34} ${P}C${u + 34} ${h - 30} ${w + 40} ${h - 10} ${w} ${h - 10}`, e.export, "var(--em-export)") : g}
+          ${this.solar ? this._wire(`M${u + 50} ${P}C${u + 50} ${h - 30} ${f - 40} ${h - 10} ${f} ${h - 10}`, Math.max(0, e.solar - e.export), "var(--em-solar)") : g}
+          ${l.map((m, S) => this._wire(b(S), m.w, m.rest ? "var(--secondary-text-color)" : "var(--em-grid)"))}
         </svg>
         ${this.grid ? d`<div class="node" style="left:${p}px;top:${h - 46}px;width:92px;height:92px;border-color:var(--em-grid)${this.range === "now" ? "" : ";font-size:12.5px"}">
           <ha-icon icon="mdi:transmission-tower" style="color:var(--em-grid)"></ha-icon>
           ${this.solar ? d`<span>← ${t(e.export)}</span><b>→ ${t(e.import)}</b>` : d`<b>${t(e.import)}</b>`}
           <span class="cap" style="top:calc(100% + 5px)">${a("flow.grid")}</span></div>` : g}
-        ${this.solar ? d`<div class="node" style="left:${m}px;top:${A}px;width:84px;height:84px;border-color:var(--em-solar)">
+        ${this.solar ? d`<div class="node" style="left:${u}px;top:${A}px;width:84px;height:84px;border-color:var(--em-solar)">
           <ha-icon icon="mdi:solar-power-variant" style="color:var(--em-solar)"></ha-icon><b>${t(e.solar)}</b>
           <span class="cap" style="bottom:calc(100% + 5px)">${a("flow.solar")}</span></div>` : g}
         <div class="node" style="left:${f}px;top:${h - 52}px;width:104px;height:104px;border-color:var(--primary-text-color)">
           <ha-icon icon="mdi:home"></ha-icon><b style="font-size:18px">${t(e.house)}</b><span class="cap" style=${c ? "bottom:calc(100% + 5px)" : "top:calc(100% + 5px)"}>${a("flow.home")}</span></div>
-        ${l.map((u, S) => d`<div class="use ${c ? "back" : ""}" style="top:${y + S * Et - 24}px;left:${c ? 0 : 410}px;width:${c ? 206 : 180}px">
-          <span class="ring" style=${u.rest ? "border-color:var(--em-rest)" : ""}><ha-icon .icon=${u.icon} style=${u.rest ? "" : "color:var(--em-grid-text)"}></ha-icon></span>
-          <span><span class="name">${u.name}</span><b>${t(u.w)}</b></span></div>`)}
+        ${l.map((m, S) => d`<div class="use ${c ? "back" : ""}" style="top:${y + S * Et - 24}px;left:${c ? 0 : 410}px;width:${c ? 206 : 180}px">
+          <span class="ring" style=${m.rest ? "border-color:var(--em-rest)" : ""}><ha-icon .icon=${m.icon} style=${m.rest ? "" : "color:var(--em-grid-text)"}></ha-icon></span>
+          <span><span class="name">${m.name}</span><b>${t(m.w)}</b></span></div>`)}
       </div></div>
     </section>`;
   }
@@ -2156,13 +2160,13 @@ let ve = class extends L {
   _rows() {
     var r, l, c;
     const { day: e, month: t } = this.model.costs, s = this.other, i = we.filter(({ key: h }) => t[h]).map(({ key: h, sign: f }) => {
-      const m = s != null && s.costs[h] ? zt(s.costs[h], this.model.today) : null;
-      return { label: this._label(h), color: this._colors[h], day: f * F(e[h]), month: f * F(t[h]), then: m === null ? null : f * m };
+      const u = s != null && s.costs[h] ? zt(s.costs[h], this.model.today) : null;
+      return { label: this._label(h), color: this._colors[h], day: f * F(e[h]), month: f * F(t[h]), then: u === null ? null : f * u };
     }), n = this.config.settings, o = Mt((r = this.live) == null ? void 0 : r.month_peak_w, n);
     return o !== null && i.push({ label: a("cost.capacity"), color: "var(--em-rest)", day: null, month: o, then: s ? Mt((c = (l = this.live) == null ? void 0 : l.months[s.key]) == null ? void 0 : c.w, n) : null }), i;
   }
   _table(e) {
-    const t = (r) => e.reduce((l, c) => l + (r(c) ?? 0), 0), s = e.length > 0 && e.every((r) => r.then !== null), i = { day: t((r) => r.day), month: t((r) => r.month), then: s ? t((r) => r.then) : null }, n = this.other ? Pe(this.other.key, this.model.today.key.slice(0, 4), "short") : "", o = (r, l) => {
+    const t = (r) => e.reduce((l, c) => l + (r(c) ?? 0), 0), s = e.length > 0 && e.every((r) => r.then !== null), i = { day: t((r) => r.day), month: t((r) => r.month), then: s ? t((r) => r.then) : null }, n = this.other ? Oe(this.other.key, this.model.today.key.slice(0, 4), "short") : "", o = (r, l) => {
       if (!this.other) return g;
       const c = Ne(Math.abs(r), l === null ? null : Math.abs(l));
       return d`<td>${re(l)}</td><td>${c === null ? "–" : Bs(c)}</td>`;
@@ -2181,18 +2185,18 @@ let ve = class extends L {
       var h;
       return (h = l.costs[c]) == null ? void 0 : h.some((f) => f !== null);
     })).map((l) => {
-      var m, p;
-      const c = Mt((p = (m = this.live) == null ? void 0 : m.months[l.key]) == null ? void 0 : p.w, t), h = we.reduce((y, { key: _, sign: E }) => y + E * F(l.costs[_] ?? []), 0) + (c ?? 0), f = this._net(l).includes(null) || !!t.capacity_price_kw_year && c === null;
-      return { key: l.key, name: Pe(l.key, s), short: Pe(l.key, s, "short"), value: h, text: `${M(h)}${f ? "*" : ""}`, label: re(h), partial: f };
+      var u, p;
+      const c = Mt((p = (u = this.live) == null ? void 0 : u.months[l.key]) == null ? void 0 : p.w, t), h = we.reduce((y, { key: _, sign: E }) => y + E * F(l.costs[_] ?? []), 0) + (c ?? 0), f = this._net(l).includes(null) || !!t.capacity_price_kw_year && c === null;
+      return { key: l.key, name: Oe(l.key, s), short: Oe(l.key, s, "short"), value: h, text: `${M(h)}${f ? "*" : ""}`, label: re(h), partial: f };
     });
     if (!i.length) return g;
-    const n = Js(e, this.config, this.live), o = [...i, { key: e.today.key, name: Pe(e.today.key, s), short: Pe(e.today.key, s, "short"), value: n, text: M(n), label: re(n), current: !0 }];
+    const n = Js(e, this.config, this.live), o = [...i, { key: e.today.key, name: Oe(e.today.key, s), short: Oe(e.today.key, s, "short"), value: n, text: M(n), label: re(n), current: !0 }];
     return d`<em-months .bars=${o} .picked=${((r = this.other) == null ? void 0 : r.key) ?? ""}></em-months>
       <div class="muted note">${a("cost.months")}${i.some((l) => l.partial) ? ` ${a("cost.partial")}` : ""}</div>`;
   }
   render() {
     var c;
-    const e = this.range === "month" ? "month" : "day", t = this._rows(), s = this.model, i = s.costs[e], n = e === "month", o = we.some(({ key: h }) => i[h]), r = we.filter(({ key: h, sign: f }) => f > 0 && i[h]).map(({ key: h }) => ({ name: this._label(h), color: this._colors[h], values: i[h] })), l = n && this.other ? { name: Pe(this.other.key, s.today.key.slice(0, 4)), values: this._net(this.other) } : void 0;
+    const e = this.range === "month" ? "month" : "day", t = this._rows(), s = this.model, i = s.costs[e], n = e === "month", o = we.some(({ key: h }) => i[h]), r = we.filter(({ key: h, sign: f }) => f > 0 && i[h]).map(({ key: h }) => ({ name: this._label(h), color: this._colors[h], values: i[h] })), l = n && this.other ? { name: Oe(this.other.key, s.today.key.slice(0, 4)), values: this._net(this.other) } : void 0;
     return d`<section class="card pad" aria-label=${a("cost.title")}>
       <div class="head"><h2>${a("cost.title")}</h2><div class="pickers">
         <em-month-select .months=${this.months} .value=${((c = this.other) == null ? void 0 : c.key) ?? ""}></em-month-select>
@@ -2259,7 +2263,7 @@ let J = class extends L {
     super(...arguments), this.model = null, this.editing = !1, this._ranges = {}, this.layout = { card_order: [], card_views: {} }, this._dragged = null, this._dom = [], this._places = /* @__PURE__ */ new Map(), this._picked = null, this._of = (e) => this.config.sources.filter((t) => t.kind === e), this._cell = (e) => {
       var t;
       return ((t = this._cards) == null ? void 0 : t.querySelector(`[data-card="${e}"]`)) ?? null;
-    }, this._shown = () => Oe(this.layout.card_order).filter((e) => this._cell(e)), this._move = (e) => {
+    }, this._shown = () => Pe(this.layout.card_order).filter((e) => this._cell(e)), this._move = (e) => {
       this._drag && (this._drag.x = e.clientX, this._drag.y = e.clientY);
     }, this._drop = () => this._endDrag(), this._cancel = () => {
       this._drag && (this.layout = { ...this.layout, card_order: this._drag.before }), this._endDrag();
@@ -2276,8 +2280,8 @@ let J = class extends L {
         const c = this._cell(l);
         return n >= c.offsetLeft && n < c.offsetLeft + c.offsetWidth && o >= c.offsetTop && o < c.offsetTop + c.offsetHeight;
       }) ?? null;
-      r && r !== e.id && r !== e.over && (this.layout = { ...this.layout, card_order: Ps(Oe(this.layout.card_order), e.id, r) }), e.over = r, e.frame = requestAnimationFrame(this._follow);
-    }, this._name = (e, t = "long") => Pe(e, this.model.today.key.slice(0, 4), t), this._cost = (e) => e == null ? "" : re(e), this._pickMonth = (e) => {
+      r && r !== e.id && r !== e.over && (this.layout = { ...this.layout, card_order: Os(Pe(this.layout.card_order), e.id, r) }), e.over = r, e.frame = requestAnimationFrame(this._follow);
+    }, this._name = (e, t = "long") => Oe(e, this.model.today.key.slice(0, 4), t), this._cost = (e) => e == null ? "" : re(e), this._pickMonth = (e) => {
       this._month = e.detail;
     };
   }
@@ -2289,9 +2293,9 @@ let J = class extends L {
     if (e.has("editing")) {
       this._ranges = {}, this._endDrag();
       const { card_order: t, card_views: s } = this.config.settings;
-      this.layout = { card_order: Oe(t), card_views: { ...s } }, this._places.clear();
+      this.layout = { card_order: Pe(t), card_views: { ...s } }, this._places.clear();
     }
-    this._drag || (this._dom = Oe(this.editing ? this.layout.card_order : this.config.settings.card_order));
+    this._drag || (this._dom = Pe(this.editing ? this.layout.card_order : this.config.settings.card_order));
   }
   updated() {
     mt.some(({ id: e }) => this._range(e) === "month") && this.dispatchEvent(new CustomEvent("month-view")), this.editing && this._settle();
@@ -2305,7 +2309,7 @@ let J = class extends L {
   }
   _step(e, t) {
     const s = this._shown(), i = s[s.indexOf(e) + t];
-    i && (this.layout = { ...this.layout, card_order: Ps(Oe(this.layout.card_order), e, i) });
+    i && (this.layout = { ...this.layout, card_order: Os(Pe(this.layout.card_order), e, i) });
   }
   /** With a mouse a card can be held anywhere; with a finger by its bar, so the page still scrolls. */
   _hold(e, t) {
@@ -2429,9 +2433,9 @@ let J = class extends L {
     const s = this.hass.states, i = this.model, n = t.some((b) => {
       var A;
       return /Wh$/.test(((A = s[b.energy_entity ?? ""]) == null ? void 0 : A.attributes.unit_of_measurement) ?? "");
-    }), o = (b) => n ? se(b) : Ni(b, e === "water"), r = t.map((b) => st(s, b.power_entity)).filter((b) => b !== null), l = ((_ = s[((y = t.find((b) => b.power_entity)) == null ? void 0 : y.power_entity) ?? ""]) == null ? void 0 : _.attributes.unit_of_measurement) ?? "", c = r.length ? r.reduce((b, A) => b + A, 0) : null, h = i ? i.totals.now[e] : null, [f, m] = c !== null ? [M(c, c >= 100 ? 0 : 1), l] : o(h).split(" "), p = (c ?? h ?? 0) > 0;
+    }), o = (b) => n ? se(b) : Ni(b, e === "water"), r = t.map((b) => st(s, b.power_entity)).filter((b) => b !== null), l = ((_ = s[((y = t.find((b) => b.power_entity)) == null ? void 0 : y.power_entity) ?? ""]) == null ? void 0 : _.attributes.unit_of_measurement) ?? "", c = r.length ? r.reduce((b, A) => b + A, 0) : null, h = i ? i.totals.now[e] : null, [f, u] = c !== null ? [M(c, c >= 100 ? 0 : 1), l] : o(h).split(" "), p = (c ?? h ?? 0) > 0;
     return d`<em-carrier .name=${a(e)} .icon=${gt[e]} color="var(--em-${e})" .active=${p} .status=${a(p ? "in_use" : "idle")}
-      .now=${[f, m ?? ""]} .nowLabel=${c === null ? a("last_hour") : ""} .day=${o(i == null ? void 0 : i.totals.day[e])} .month=${o(i == null ? void 0 : i.totals.month[e])} .dayCost=${this._cost(i == null ? void 0 : i.money.day[e])} .monthCost=${this._cost(i == null ? void 0 : i.money.month[e])}
+      .now=${[f, u ?? ""]} .nowLabel=${c === null ? a("last_hour") : ""} .day=${o(i == null ? void 0 : i.totals.day[e])} .month=${o(i == null ? void 0 : i.totals.month[e])} .dayCost=${this._cost(i == null ? void 0 : i.money.day[e])} .monthCost=${this._cost(i == null ? void 0 : i.money.month[e])}
       .chart=${this._volumeChart(e, n)} .compare=${{ day: (i == null ? void 0 : i.compare.day[e]) ?? null, month: this._ratio(i == null ? void 0 : i.totals.month[e], (E = this._other) == null ? void 0 : E[e]) }}
       .months=${this._choices} .picked=${((w = this._other) == null ? void 0 : w.key) ?? ""} .range=${this._range(e)}></em-carrier>`;
   }
@@ -2449,21 +2453,22 @@ let J = class extends L {
     };
   }
   _chips(e) {
-    var n;
-    const t = this.model, s = (o, r, l, c = "") => d`<div class="chip"><ha-icon .icon=${o} style=${c ? `color:${c}` : ""}></ha-icon><span>${r}</span><span class="strong">${l}</span></div>`, i = this._busiest(e);
+    var o;
+    const t = this.model, s = (r, l, c, h, f = "", u = h) => d`<div class="chip" title="${l}: ${h}"><ha-icon .icon=${r} style=${f ? `color:${f}` : ""}></ha-icon><span class="long">${l}</span><span class="short">${c}</span>
+        <span class="strong long">${h}</span><span class="strong short">${u}</span></div>`, i = this._busiest(e), n = (i == null ? void 0 : i.share) != null ? `${M(i.share * 100)}%` : "";
     return d`<div class="chips">
-      ${e.house !== null ? s("mdi:lightning-bolt", a("chip.now"), Qe(e.house), "var(--em-grid)") : g}
-      ${t != null && t.hasSun ? s("mdi:white-balance-sunny", a("chip.solar"), se(t.totals.day.solar), "var(--em-solar)") : g}
-      ${(n = this.live) != null && n.month_peak_w ? s("mdi:summit", a("chip.peak"), `${M(this.live.month_peak_w / 1e3, 1)} kW`) : g}
-      ${(i == null ? void 0 : i.share) != null ? s("mdi:format-columns", i.name, a("chip.load", { pct: `${M(i.share * 100)}%` })) : g}
-      ${t && Ds(t, this.config) ? s("mdi:cash", a("chip.cost"), re(Js(t, this.config, this.live))) : g}
-      ${t && t.money.month.saved !== null ? s("mdi:piggy-bank-outline", a("chip.saved"), re(t.money.month.saved), "var(--em-solar)") : g}
+      ${e.house !== null ? s("mdi:lightning-bolt", a("chip.now"), a("chip.now"), Qe(e.house), "var(--em-grid)") : g}
+      ${t != null && t.hasSun ? s("mdi:white-balance-sunny", a("chip.solar"), a("flow.solar"), se(t.totals.day.solar), "var(--em-solar)") : g}
+      ${(o = this.live) != null && o.month_peak_w ? s("mdi:summit", a("chip.peak"), a("chip.peak_short"), `${M(this.live.month_peak_w / 1e3, 1)} kW`) : g}
+      ${n ? s("mdi:format-columns", i.name, i.name, a("chip.load", { pct: n }), "", n) : g}
+      ${t && Ds(t, this.config) ? s("mdi:cash", a("chip.cost"), a("cost.title"), re(Js(t, this.config, this.live))) : g}
+      ${t && t.money.month.saved !== null ? s("mdi:piggy-bank-outline", a("chip.saved"), a("chip.saved_short"), re(t.money.month.saved), "var(--em-solar)") : g}
     </div>`;
   }
   _peak() {
     const e = this.live;
-    if (!e || !this._of("grid").some((m) => m.power_entity)) return g;
-    const t = (m) => m == null ? "–" : M(m / 1e3, 1), s = Object.entries(e.months).sort(([m], [p]) => m.localeCompare(p)).slice(-12), i = this.config.settings.peak_min_w || 0, n = s.length ? s.reduce((m, [, p]) => m + Math.max(i, p.w), 0) / s.length : null, r = Math.max(i, e.month_peak_w ?? 0) - (e.projected_w ?? 0), l = e.months[e.month], c = l != null && l.ts ? new Date(l.ts * 1e3).toLocaleString(Tt(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: this.hass.config.time_zone }) : "", h = Math.max(1, ...s.map(([, m]) => m.w)), f = (m, p, y) => d`<div><div class="muted strong">${m}</div><div class="big"><b>${p}</b><span class="muted">kW</span></div><div class="muted">${y}</div></div>`;
+    if (!e || !this._of("grid").some((u) => u.power_entity)) return g;
+    const t = (u) => u == null ? "–" : M(u / 1e3, 1), s = Object.entries(e.months).sort(([u], [p]) => u.localeCompare(p)).slice(-12), i = this.config.settings.peak_min_w || 0, n = s.length ? s.reduce((u, [, p]) => u + Math.max(i, p.w), 0) / s.length : null, r = Math.max(i, e.month_peak_w ?? 0) - (e.projected_w ?? 0), l = e.months[e.month], c = l != null && l.ts ? new Date(l.ts * 1e3).toLocaleString(Tt(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: this.hass.config.time_zone }) : "", h = Math.max(1, ...s.map(([, u]) => u.w)), f = (u, p, y) => d`<div><div class="muted strong">${u}</div><div class="big"><b>${p}</b><span class="muted">kW</span></div><div class="muted">${y}</div></div>`;
     return d`<section class="card pad" aria-label=${a("peak.title")}>
       <h2>${a("peak.title")}</h2>
       <div class="facts">
@@ -2472,9 +2477,9 @@ let J = class extends L {
         ${f(a("peak.average"), t(n), s.length > 1 ? a("peak.months", { n: s.length }) : s.length ? a("peak.one_month") : "")}
       </div>
       ${e.projected_w !== null ? d`<div class="strong">${r > 0 ? a("peak.room", { v: `${t(r)} kW` }) : a("peak.over")}</div>` : g}
-      ${s.length ? d`<div class="months" role="img" aria-label="${a("peak.per_month")}: ${s.map(([m, p]) => `${m} ${t(p.w)}`).join(", ")}">
-        ${s.map(([m, p]) => d`<div class=${m === e.month ? "cur" : ""}><div class="fill"><span>${t(p.w)}</span><i style="flex:0 0 ${p.w / h * 82}%"></i></div>
-          <span class="cap">${(/* @__PURE__ */ new Date(`${m}-15T12:00:00Z`)).toLocaleDateString(Tt(), { month: "short" })}</span></div>`)}</div>
+      ${s.length ? d`<div class="months" role="img" aria-label="${a("peak.per_month")}: ${s.map(([u, p]) => `${u} ${t(p.w)}`).join(", ")}">
+        ${s.map(([u, p]) => d`<div class=${u === e.month ? "cur" : ""}><div class="fill"><span>${t(p.w)}</span><i style="flex:0 0 ${p.w / h * 82}%"></i></div>
+          <span class="cap">${(/* @__PURE__ */ new Date(`${u}-15T12:00:00Z`)).toLocaleDateString(Tt(), { month: "short" })}</span></div>`)}</div>
         <div class="muted" style="font-size:14px">${a("peak.per_month")}${i ? d`. ${a("peak.min", { v: `${M(i / 1e3, 1)} kW` })}` : g}</div>` : g}
     </section>`;
   }
@@ -2488,35 +2493,35 @@ let J = class extends L {
     return this.config.phases.some((e) => e.power_entity || e.energy_entity);
   }
   _phases(e) {
-    var O, D;
+    var P, D;
     const t = this.config.phases;
     if (!t.length) return g;
-    const s = this._busiest(e), i = this.config.settings.fuse_a, n = i || Math.max(1, ...t.map((u) => Math.abs(e.phases[u.id].a ?? 0))), o = ((O = this.model) == null ? void 0 : O.totals.day.phases) ?? {}, r = ((D = this.model) == null ? void 0 : D.totals.month.phases) ?? {}, l = (u) => t.reduce((S, C) => S + (u(C.id) ?? 0), 0), c = this._phasesMeasured, h = c ? this._range("phases") : "now", f = h === "month" ? r : o, m = Math.max(1e-4, ...t.map((u) => f[u.id] ?? 0)), p = [...t].sort((u, S) => (f[S.id] ?? 0) - (f[u.id] ?? 0))[0], y = h === "now" ? s && (i ? a("phase.busiest", { name: s.name, pct: `${M(s.share * 100)}%`, a: M(i) }) : a("phase.busiest_plain", { name: s.name })) : (f[p.id] ?? 0) > 0 && a(h === "day" ? "phase.most_day" : "phase.most_month", { name: p.name, v: se(f[p.id]) }), _ = (u) => M(u, os(u)), E = [
-      { key: "now", label: a("phase.current"), cell: (u) => M(e.phases[u].a, 1), sum: "" },
-      { key: "w", label: a("phase.now"), cell: (u) => M(e.phases[u].w), sum: M(l((u) => e.phases[u].w)) },
-      { key: "v", label: a("phase.voltage"), cell: (u) => M(e.phases[u].v), sum: "" },
+    const s = this._busiest(e), i = this.config.settings.fuse_a, n = i || Math.max(1, ...t.map((m) => Math.abs(e.phases[m.id].a ?? 0))), o = ((P = this.model) == null ? void 0 : P.totals.day.phases) ?? {}, r = ((D = this.model) == null ? void 0 : D.totals.month.phases) ?? {}, l = (m) => t.reduce((S, C) => S + (m(C.id) ?? 0), 0), c = this._phasesMeasured, h = c ? this._range("phases") : "now", f = h === "month" ? r : o, u = Math.max(1e-4, ...t.map((m) => f[m.id] ?? 0)), p = [...t].sort((m, S) => (f[S.id] ?? 0) - (f[m.id] ?? 0))[0], y = h === "now" ? s && (i ? a("phase.busiest", { name: s.name, pct: `${M(s.share * 100)}%`, a: M(i) }) : a("phase.busiest_plain", { name: s.name })) : (f[p.id] ?? 0) > 0 && a(h === "day" ? "phase.most_day" : "phase.most_month", { name: p.name, v: se(f[p.id]) }), _ = (m) => M(m, os(m)), E = [
+      { key: "now", label: a("phase.current"), cell: (m) => M(e.phases[m].a, 1), sum: "" },
+      { key: "w", label: a("phase.now"), cell: (m) => M(e.phases[m].w), sum: M(l((m) => e.phases[m].w)) },
+      { key: "v", label: a("phase.voltage"), cell: (m) => M(e.phases[m].v), sum: "" },
       ...c ? [
-        { key: "day", label: a("phase.day"), cell: (u) => _(o[u] ?? 0), sum: M(l((u) => o[u]), 2) },
-        { key: "month", label: a("phase.month"), cell: (u) => M(r[u], 1), sum: M(l((u) => r[u]), 1) }
+        { key: "day", label: a("phase.day"), cell: (m) => _(o[m] ?? 0), sum: M(l((m) => o[m]), 2) },
+        { key: "month", label: a("phase.month"), cell: (m) => M(r[m], 1), sum: M(l((m) => r[m]), 1) }
       ] : []
-    ], w = E.find((u) => u.key === h), b = E.filter((u) => u !== w), A = (u) => h === "now" ? Math.abs(e.phases[u].a ?? 0) / n : (f[u] ?? 0) / m;
+    ], w = E.find((m) => m.key === h), b = E.filter((m) => m !== w), A = (m) => h === "now" ? Math.abs(e.phases[m].a ?? 0) / n : (f[m] ?? 0) / u;
     return d`<section class="card pad" aria-label=${a("phase.title")}>
       <div class="head"><h2>${a("phase.title")}</h2>${c ? d`<em-segmented .options=${Le()} .value=${h}></em-segmented>` : g}</div>
       ${y ? d`<div class="strong">${y}</div>` : g}
       <div class="scroll"><table class="phase" style="min-width:500px">
-        <thead><tr><th scope="col">${a("phase.phase")}</th><th scope="col" style="text-align:left;width:34%">${w.label}</th>${b.map((u) => d`<th scope="col">${u.label}</th>`)}</tr></thead>
-        <tbody>${t.map((u) => d`<tr><th scope="row">${u.name}</th>
-          <td><div class="load"><div class="meter"><i style="width:${Math.min(100, A(u.id) * 100)}%"></i></div><span>${w.cell(u.id)}${h === "now" ? " A" : ""}</span></div></td>
-          ${b.map((S) => d`<td>${S.cell(u.id)}</td>`)}</tr>`)}</tbody>
-        <tfoot><tr><th scope="row">${a("total")}</th><td>${w.sum}</td>${b.map((u) => d`<td>${u.sum}</td>`)}</tr></tfoot>
+        <thead><tr><th scope="col">${a("phase.phase")}</th><th scope="col" style="text-align:left;width:34%">${w.label}</th>${b.map((m) => d`<th scope="col">${m.label}</th>`)}</tr></thead>
+        <tbody>${t.map((m) => d`<tr><th scope="row">${m.name}</th>
+          <td><div class="load"><div class="meter"><i style="width:${Math.min(100, A(m.id) * 100)}%"></i></div><span>${w.cell(m.id)}${h === "now" ? " A" : ""}</span></div></td>
+          ${b.map((S) => d`<td>${S.cell(m.id)}</td>`)}</tr>`)}</tbody>
+        <tfoot><tr><th scope="row">${a("total")}</th><td>${w.sum}</td>${b.map((m) => d`<td>${m.sum}</td>`)}</tr></tfoot>
       </table></div>
     </section>`;
   }
   _devices(e) {
     const t = this.config;
     if (!t.devices.length) return g;
-    const s = this.model, i = this._range("devices"), n = (s == null ? void 0 : s.money.month.perKwh) ?? null, o = this._of("grid").length > 0, r = (u, S, C, K, $e, Ge, Ae = "") => ({
-      id: u,
+    const s = this.model, i = this._range("devices"), n = (s == null ? void 0 : s.money.month.perKwh) ?? null, o = this._of("grid").length > 0, r = (m, S, C, K, $e, Ge, Ae = "") => ({
+      id: m,
       name: S,
       icon: C,
       w: K,
@@ -2524,45 +2529,45 @@ let J = class extends L {
       month: Ge,
       behind: Ae,
       at: (i === "now" ? K : i === "day" ? $e : Ge) ?? 0
-    }), l = t.devices.map((u) => {
+    }), l = t.devices.map((m) => {
       var S;
       return r(
-        u.id,
-        u.name,
-        ke(u),
-        e.devices[u.id],
-        (s == null ? void 0 : s.totals.day.devices[u.id]) ?? null,
-        (s == null ? void 0 : s.totals.month.devices[u.id]) ?? null,
-        u.parent_id ? a("dev.behind", { name: ((S = t.devices.find((C) => C.id === u.parent_id)) == null ? void 0 : S.name) ?? "" }) : ""
+        m.id,
+        m.name,
+        ke(m),
+        e.devices[m.id],
+        (s == null ? void 0 : s.totals.day.devices[m.id]) ?? null,
+        (s == null ? void 0 : s.totals.month.devices[m.id]) ?? null,
+        m.parent_id ? a("dev.behind", { name: ((S = t.devices.find((C) => C.id === m.parent_id)) == null ? void 0 : S.name) ?? "" }) : ""
       );
-    }).sort((u, S) => S.at - u.at);
+    }).sort((m, S) => S.at - m.at);
     o && l.push(r(Xt, a("dev.unmeasured"), "mdi:help-circle-outline", e.unmeasured, (s == null ? void 0 : s.totals.day.unmeasured) ?? null, (s == null ? void 0 : s.totals.month.unmeasured) ?? null));
-    const c = { w: e.house, day: (s == null ? void 0 : s.totals.day.house) ?? null, month: (s == null ? void 0 : s.totals.month.house) ?? null }, h = (i === "now" ? c.w : c[i]) ?? 0, f = Math.max(1e-4, ...l.map((u) => u.at)), m = l.find((u) => u.id === this._picked) ?? null, p = s == null ? void 0 : s.ranges[i], y = (u) => i === "now" ? u.map((S) => S === null ? null : S * 12) : u, _ = p && m ? m.id === Xt ? p.unmeasured : p.devices[m.id] : null, E = p && _ ? p.house.map((u, S) => u === null ? null : Math.max(0, u - (_[S] ?? 0))) : null, w = !!_ && !_.some((u) => (u ?? 0) > 5e-4), b = i === "month" ? this._other : null, A = (u) => b ? u === null ? b.house : u === Xt ? b.unmeasured : b.devices[u] : void 0, O = (u, S) => {
+    const c = { w: e.house, day: (s == null ? void 0 : s.totals.day.house) ?? null, month: (s == null ? void 0 : s.totals.month.house) ?? null }, h = (i === "now" ? c.w : c[i]) ?? 0, f = Math.max(1e-4, ...l.map((m) => m.at)), u = l.find((m) => m.id === this._picked) ?? null, p = s == null ? void 0 : s.ranges[i], y = (m) => i === "now" ? m.map((S) => S === null ? null : S * 12) : m, _ = p && u ? u.id === Xt ? p.unmeasured : p.devices[u.id] : null, E = p && _ ? p.house.map((m, S) => m === null ? null : Math.max(0, m - (_[S] ?? 0))) : null, w = !!_ && !_.some((m) => (m ?? 0) > 5e-4), b = i === "month" ? this._other : null, A = (m) => b ? m === null ? b.house : m === Xt ? b.unmeasured : b.devices[m] : void 0, P = (m, S) => {
       if (!b) return g;
-      const C = this._ratio(S, A(u)), K = A(u) ? zt(A(u), s.today) : null;
+      const C = this._ratio(S, A(m)), K = A(m) ? zt(A(m), s.today) : null;
       return d`<td class="versus" title=${K === null ? "" : `${this._name(b.key)}: ${se(K)}`}>${C === null ? "–" : Bs(C)}</td>`;
-    }, D = (u) => u === i ? "sel" : "";
+    }, D = (m) => m === i ? "sel" : "";
     return d`<section class="card pad" aria-label=${a("dev.title")}>
       <div class="head"><h2>${a("dev.title")}</h2>
         <div class="pickers">${i === "month" ? this._monthSelect() : g}<em-segmented .options=${Le()} .value=${i}></em-segmented></div></div>
       <div class="split">
         <div class="left">
-          <div class="head"><div><div class="strong" style="font-size:16px">${(m == null ? void 0 : m.name) ?? a("dev.all_title")}</div><div class="muted" style="font-size:14px">${a(`sub.${i}`)}</div></div>
-            ${m ? d`<button class="outline" @click=${() => this._picked = null}>${a("dev.all")}</button>` : g}</div>
-          ${p ? d`<em-bars .buckets=${p.buckets} .unit=${i === "now" ? "kW" : "kWh"} .ghost=${b ? { name: this._name(b.key), values: A((m == null ? void 0 : m.id) ?? null) ?? [] } : void 0} .lead=${!!_} .summary=${w ? a("dev.none", { name: m.name }) : ""}
-            .stacks=${_ ? [{ name: m.name, color: "var(--em-grid)", values: y(_) }, { name: a("dev.rest"), color: "var(--em-rest)", values: y(E) }] : [{ name: a("use.total"), color: "var(--em-grid)", values: y(p.house) }]}></em-bars>` : g}
+          <div class="head"><div><div class="strong" style="font-size:16px">${(u == null ? void 0 : u.name) ?? a("dev.all_title")}</div><div class="muted" style="font-size:14px">${a(`sub.${i}`)}</div></div>
+            ${u ? d`<button class="outline" @click=${() => this._picked = null}>${a("dev.all")}</button>` : g}</div>
+          ${p ? d`<em-bars .buckets=${p.buckets} .unit=${i === "now" ? "kW" : "kWh"} .ghost=${b ? { name: this._name(b.key), values: A((u == null ? void 0 : u.id) ?? null) ?? [] } : void 0} .lead=${!!_} .summary=${w ? a("dev.none", { name: u.name }) : ""}
+            .stacks=${_ ? [{ name: u.name, color: "var(--em-grid)", values: y(_) }, { name: a("dev.rest"), color: "var(--em-rest)", values: y(E) }] : [{ name: a("use.total"), color: "var(--em-grid)", values: y(p.house) }]}></em-bars>` : g}
         </div>
         <div>
           <div class="scroll"><table class="devs">
             <thead><tr><th scope="col" style="width:36%">${a("dev.device")}</th><th scope="col">${a("dev.now")}</th><th scope="col">${a("dev.day")}</th><th scope="col">${a("dev.month")}</th>${b ? d`<th scope="col">${a("cmp.to", { month: this._name(b.key, "short") })}</th>` : g}
               ${n !== null ? d`<th scope="col">${a("dev.cost", { c: ut() })}</th>` : g}<th scope="col" style="text-align:left;padding-left:16px">${a("dev.share")}</th></tr></thead>
-            <tbody>${l.map((u) => d`<tr class=${(m == null ? void 0 : m.id) === u.id ? "on" : ""}>
-              <th scope="row"><button aria-pressed=${(m == null ? void 0 : m.id) === u.id ? "true" : "false"} @click=${() => this._picked = this._picked === u.id ? null : u.id}>
-                <span class="disc ${(u.w ?? 0) >= 1 ? "on" : ""}"><ha-icon .icon=${u.icon}></ha-icon></span><span>${u.name}${u.behind ? d`<small>${u.behind}</small>` : g}</span></button></th>
-              <td class=${D("now")}>${M(u.w)}</td><td class=${D("day")}>${M(u.day, 2)}</td><td class=${D("month")}>${M(u.month, 1)}</td>${O(u.id, u.month)}
-              ${n !== null ? d`<td class=${D("month")}>${M(u.month === null ? null : u.month * n, 2)}</td>` : g}
-              <td style="padding-left:16px"><div class="share"><div class="meter"><i style="width:${u.at / f * 100}%"></i></div><span>${h > 0 ? `${M(u.at / h * 100)}%` : "–"}</span></div></td></tr>`)}</tbody>
-            <tfoot><tr><th scope="row">${a("total")}</th><td>${M(c.w)}</td><td>${M(c.day, 2)}</td><td>${M(c.month, 1)}</td>${O(null, c.month)}
+            <tbody>${l.map((m) => d`<tr class=${(u == null ? void 0 : u.id) === m.id ? "on" : ""}>
+              <th scope="row"><button aria-pressed=${(u == null ? void 0 : u.id) === m.id ? "true" : "false"} @click=${() => this._picked = this._picked === m.id ? null : m.id}>
+                <span class="disc ${(m.w ?? 0) >= 1 ? "on" : ""}"><ha-icon .icon=${m.icon}></ha-icon></span><span>${m.name}${m.behind ? d`<small>${m.behind}</small>` : g}</span></button></th>
+              <td class=${D("now")}>${M(m.w)}</td><td class=${D("day")}>${M(m.day, 2)}</td><td class=${D("month")}>${M(m.month, 1)}</td>${P(m.id, m.month)}
+              ${n !== null ? d`<td class=${D("month")}>${M(m.month === null ? null : m.month * n, 2)}</td>` : g}
+              <td style="padding-left:16px"><div class="share"><div class="meter"><i style="width:${m.at / f * 100}%"></i></div><span>${h > 0 ? `${M(m.at / h * 100)}%` : "–"}</span></div></td></tr>`)}</tbody>
+            <tfoot><tr><th scope="row">${a("total")}</th><td>${M(c.w)}</td><td>${M(c.day, 2)}</td><td>${M(c.month, 1)}</td>${P(null, c.month)}
               ${n !== null ? d`<td>${M(c.month === null ? null : c.month * n, 2)}</td>` : g}<td></td></tr></tfoot>
           </table></div>
           <div class="muted" style="padding:12px 8px 0;font-size:14px">${a("dev.hint")}</div>
@@ -2646,9 +2651,9 @@ let J = class extends L {
       ${o.length ? d`<em-segmented aria-label="${a("f.default_range")}: ${n}" .options=${Le().filter((r) => o.includes(r.value))} .value=${this._range(e)}></em-segmented>` : g}</div>`;
   }
   render() {
-    const e = Gi(this.config, this.hass.states, this.model), t = this.editing, s = t ? Oe(this.layout.card_order) : this._dom, i = this._dom.map((o) => ({ ...mt.find((r) => r.id === o), content: this._card(o, e) })).filter((o) => o.content !== g), n = s.filter((o) => i.some((r) => r.id === o));
+    const e = Gi(this.config, this.hass.states, this.model), t = this.editing, s = t ? Pe(this.layout.card_order) : this._dom, i = this._dom.map((o) => ({ ...mt.find((r) => r.id === o), content: this._card(o, e) })).filter((o) => o.content !== g), n = s.filter((o) => i.some((r) => r.id === o));
     return d`
-      ${t ? d`<div class="hint"><span>${a("edit.hint")}</span><button class="text" @click=${() => this.layout = { card_order: Oe([]), card_views: {} }}>${a("edit.reset")}</button></div>` : this._chips(e)}
+      ${t ? d`<div class="hint"><span>${a("edit.hint")}</span><button class="text" @click=${() => this.layout = { card_order: Pe([]), card_views: {} }}>${a("edit.reset")}</button></div>` : this._chips(e)}
       <div class="cards ${t ? "edit" : ""}">${tn(i, (o) => o.id, ({ id: o, size: r, views: l, content: c }) => d`
         <div class="cell ${r} ${this._dragged === o ? "dragged" : ""}" data-card=${o} style=${this._dragged ? `order:${s.indexOf(o)}` : ""}
           @value-changed=${(h) => this._setRange(o, h.detail.value)} @pointerdown=${(h) => this._hold(h, o)}>
@@ -2677,15 +2682,16 @@ J.styles = [
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
       .chip { display: flex; align-items: center; gap: 7px; min-height: 34px; box-sizing: border-box; padding: 5px 14px 5px 10px; border: 1px solid var(--em-border); border-radius: 17px; background: var(--em-surface); font-size: 14px; --mdc-icon-size: 18px; }
       .chip ha-icon { color: var(--secondary-text-color); }
-      /* On a phone: even tiles, the label above the value. Two or three in a row, so that every row is full. */
+      .chip .short { display: none; }
+      /* On a phone: one low strip with short names. It never wraps; what does not fit scrolls sideways. */
       @media (max-width: 600px) {
-        .chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-        .chip { grid-column: span 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 2px 5px; padding: 8px; border-radius: var(--em-radius); --mdc-icon-size: 15px; }
-        .chip span { font-size: 12px; line-height: 16px; color: var(--secondary-text-color); }
-        .chip .strong { grid-column: 1 / -1; align-self: end; font-size: 17px; line-height: 22px; color: var(--primary-text-color); white-space: nowrap; }
-        .chip:first-child:nth-last-child(2), .chip:first-child:nth-last-child(2) ~ .chip,
-        .chip:first-child:nth-last-child(4), .chip:first-child:nth-last-child(4) ~ .chip,
-        .chip:first-child:nth-last-child(5) ~ .chip:nth-child(n + 4) { grid-column: span 3; }
+        .chips { flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--em-border); border-radius: var(--em-radius); background: var(--em-surface); }
+        .chips::-webkit-scrollbar { display: none; }
+        .chip { flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 0; min-height: 0; padding: 5px 7px; border: 0; border-radius: 0; background: none; white-space: nowrap; }
+        .chip ha-icon, .chip .long { display: none; }
+        .chip .short { display: inline; }
+        .chip span { font-size: 11px; line-height: 14px; color: var(--secondary-text-color); }
+        .chip .strong { font-size: 14px; line-height: 18px; color: var(--primary-text-color); }
       }
       .cards { position: relative; display: flex; flex-wrap: wrap; gap: 14px; }
       .cell { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; flex: 1 1 100%; }
@@ -3091,8 +3097,8 @@ qe([
 _e = qe([
   G("em-list-row")
 ], _e);
-var jn = Object.defineProperty, On = Object.getOwnPropertyDescriptor, rt = (e, t, s, i) => {
-  for (var n = i > 1 ? void 0 : i ? On(t, s) : t, o = e.length - 1, r; o >= 0; o--)
+var jn = Object.defineProperty, Pn = Object.getOwnPropertyDescriptor, rt = (e, t, s, i) => {
+  for (var n = i > 1 ? void 0 : i ? Pn(t, s) : t, o = e.length - 1, r; o >= 0; o--)
     (r = e[o]) && (n = (i ? r(t, s, n) : r(n)) || n);
   return i && n && jn(t, s, n), n;
 };
@@ -3125,7 +3131,7 @@ let Se = class extends L {
   async _test() {
     this._tested = "", await this._queue;
     try {
-      const { sent: e } = await Oi(this.hass);
+      const { sent: e } = await Pi(this.hass);
       this._tested = a(e ? "me.test_ok" : "me.test_none");
     } catch (e) {
       this._tested = (e == null ? void 0 : e.message) ?? String(e);
@@ -3208,8 +3214,8 @@ const Qt = (e, t) => {
   var s;
   return String(((s = e.states[t]) == null ? void 0 : s.attributes.friendly_name) ?? t);
 }, jt = (e) => e.replace(/[\s_-]+(total|totaal)?[\s_-]*(energy|energie|power|vermogen|verbruik|consumption|kwh|teller|import|usage)([\s_-]+(total|totaal|active|actief))?$/i, "").trim() || e;
-function Pn(e, t, s, i) {
-  var h, f, m;
+function On(e, t, s, i) {
+  var h, f, u;
   const n = /* @__PURE__ */ new Set();
   for (const p of s.sources) for (const y of [p.energy_entity, p.export_energy_entity]) y && n.add(y);
   for (const p of s.devices) p.energy_entity && n.add(p.energy_entity);
@@ -3220,14 +3226,14 @@ function Pn(e, t, s, i) {
   for (const p of (e == null ? void 0 : e.energy_sources) ?? [])
     if (p.type === "grid") {
       const y = p.flow_from ?? (p.stat_energy_from ? [p] : []), _ = p.flow_to ?? (p.stat_energy_to ? [{ stat_energy_to: p.stat_energy_to, number_energy_price: p.number_energy_price_export, entity_energy_price: p.entity_energy_price_export }] : []), E = ((h = p.power) == null ? void 0 : h[0]) ?? p, w = E.power_config ?? {}, b = w.stat_rate_from ? { power_entity: w.stat_rate_from, export_power_entity: w.stat_rate_to } : w.stat_rate_inverted ? { power_entity: w.stat_rate_inverted, power_inverted: !0 } : { power_entity: w.stat_rate ?? E.stat_rate ?? null }, A = Math.max(y.length, _.length);
-      for (let O = 0; O < A; O++) {
-        const D = ((f = y[O]) == null ? void 0 : f.stat_energy_from) ?? null, u = ((m = _[O]) == null ? void 0 : m.stat_energy_to) ?? null, S = r(_[O]), C = O === 0 ? b.power_entity ? b : { power_entity: D && A === 1 ? Ct(t, D) : null } : {};
+      for (let P = 0; P < A; P++) {
+        const D = ((f = y[P]) == null ? void 0 : f.stat_energy_from) ?? null, m = ((u = _[P]) == null ? void 0 : u.stat_energy_to) ?? null, S = r(_[P]), C = P === 0 ? b.power_entity ? b : { power_entity: D && A === 1 ? Ct(t, D) : null } : {};
         l({
           kind: "grid",
           name: A > 1 && D ? jt(Qt(t, D)) : i("grid"),
           energy_entity: D,
-          export_energy_entity: u && !n.has(u) ? u : null,
-          ...r(y[O]),
+          export_energy_entity: m && !n.has(m) ? m : null,
+          ...r(y[P]),
           export_price: S.price,
           export_price_entity: S.price_entity,
           ...C
@@ -3339,7 +3345,7 @@ var Wn = Object.defineProperty, Ln = Object.getOwnPropertyDescriptor, be = (e, t
     (r = e[o]) && (n = (i ? r(t, s, n) : r(n)) || n);
   return i && n && Wn(t, s, n), n;
 };
-const Ot = ["W", "kW", "MW", "mW"], Xs = ["kWh", "Wh", "MWh", "GJ", "MJ"], Un = ["m³", "L", "ft³", "CCF", "gal", ...Xs], Rn = ["L/min", "L/h", "m³/h", "ft³/min", "gal/min", "mL/s", ...Ot];
+const Pt = ["W", "kW", "MW", "mW"], Xs = ["kWh", "Wh", "MWh", "GJ", "MJ"], Un = ["m³", "L", "ft³", "CCF", "gal", ...Xs], Rn = ["L/min", "L/h", "m³/h", "ft³/min", "gal/min", "mL/s", ...Pt];
 let le = class extends L {
   constructor() {
     super(...arguments), this.noStats = [], this._edit = null, this._busy = !1, this._error = "", this._import = null, this._fromSolarMind = (e) => {
@@ -3366,16 +3372,16 @@ let le = class extends L {
     e === "phases" && (s.name = `L${this.config.phases.length + 1}`), this._edit = { collection: e, data: s };
   }
   _fields() {
-    const { collection: e, data: t } = this._edit, s = { key: "name", kind: "text", label: a("f.name") }, i = (f, m, p) => ({ key: f, kind: "entity", label: m, helper: p, units: Xs }), n = (f, m, p) => ({ key: f, kind: "entity", label: m, helper: p, units: Ot });
+    const { collection: e, data: t } = this._edit, s = { key: "name", kind: "text", label: a("f.name") }, i = (f, u, p) => ({ key: f, kind: "entity", label: u, helper: p, units: Xs }), n = (f, u, p) => ({ key: f, kind: "entity", label: u, helper: p, units: Pt });
     if (e === "devices") {
-      const f = this.config.devices.filter((m) => m.id !== t.id && m.parent_id !== t.id);
+      const f = this.config.devices.filter((u) => u.id !== t.id && u.parent_id !== t.id);
       return [
         n("power_entity", a("f.power_entity")),
         i("energy_entity", a("f.energy_entity"), a("f.energy_entity.help")),
         { key: "_n", kind: "note", label: a("f.energy_or_power") },
         s,
         { key: "icon", kind: "icon", label: a("f.icon"), icons: t.icon && !Jt.includes(t.icon) ? [t.icon, ...Jt] : Jt },
-        { key: "parent_id", kind: "select", label: a("f.parent_id"), helper: a("f.parent_id.help"), show: f.length > 0, options: [{ value: "", label: a("f.none") }, ...f.map((m) => ({ value: m.id, label: m.name }))] },
+        { key: "parent_id", kind: "select", label: a("f.parent_id"), helper: a("f.parent_id.help"), show: f.length > 0, options: [{ value: "", label: a("f.none") }, ...f.map((u) => ({ value: u.id, label: u.name }))] },
         { key: "advice", kind: "bool", label: a("f.advice"), helper: a("f.advice.help"), show: !!t.power_entity },
         { key: "advice_power_w", kind: "number", label: a("f.advice_power_w"), helper: a("f.advice_power_w.help"), unit: "W", step: 50, show: !!t.power_entity && t.advice },
         { key: "advice_every_days", kind: "number", label: a("f.advice_every_days"), helper: a("f.advice_every_days.help"), step: 1, show: !!t.power_entity && t.advice }
@@ -3389,7 +3395,7 @@ let le = class extends L {
         { key: "voltage_entity", kind: "entity", label: a("f.voltage_entity"), units: ["V", "mV", "kV"] },
         i("energy_entity", a("f.energy_entity"), a("f.energy_or_power"))
       ];
-    const o = t.kind, r = o === "grid", l = r || o === "solar", c = (f, m) => ({ key: f, kind: "number", label: m, unit: ut(), show: !(f === "price" && o === "solar") && (f === "price" || r) }), h = (f, m, p) => ({ key: f, kind: "entity", label: m, helper: p, units: this._priceUnits(), show: !(f === "price_entity" && o === "solar") && (f === "price_entity" || r) });
+    const o = t.kind, r = o === "grid", l = r || o === "solar", c = (f, u) => ({ key: f, kind: "number", label: u, unit: ut(), show: !(f === "price" && o === "solar") && (f === "price" || r) }), h = (f, u, p) => ({ key: f, kind: "entity", label: u, helper: p, units: this._priceUnits(), show: !(f === "price_entity" && o === "solar") && (f === "price_entity" || r) });
     return [
       { key: "kind", kind: "select", label: a("f.kind"), options: ["grid", "solar", "gas", "water"].map((f) => ({ value: f, label: a(`kind.${f}`) })) },
       s,
@@ -3444,7 +3450,7 @@ let le = class extends L {
       e = await Di(this.hass);
     } catch {
     }
-    this._import = { prefs: e, found: Pn(e, this.hass, this.config, (t) => a(`kind.${t}`)), off: /* @__PURE__ */ new Set() };
+    this._import = { prefs: e, found: On(e, this.hass, this.config, (t) => a(`kind.${t}`)), off: /* @__PURE__ */ new Set() };
   }
   async _doImport() {
     const { prefs: e, found: t, off: s } = this._import, i = t.sources.filter((o, r) => !s.has(`s${r}`)), n = t.devices.filter((o, r) => !s.has(`d${r}`));
@@ -3551,7 +3557,7 @@ let le = class extends L {
             <em-toggle .label="${a("set.advice")}: ${i.name}" .checked=${i.advice} .disabled=${this._busy} @click=${(n) => n.stopPropagation()}
               @change=${(n) => this._run(Ze(this.hass, "devices", [{ id: i.id, advice: n.detail.checked }]))}></em-toggle></em-list-row>`)}</div>` : d`<div class="muted" style="font-size:14px">${a("set.advice_none")}</div>`}
         <em-form .hass=${this.hass} .data=${e} .fields=${[
-      { key: "surplus_entity", kind: "entity", label: a("f.surplus"), helper: a("f.surplus.help"), units: Ot }
+      { key: "surplus_entity", kind: "entity", label: a("f.surplus"), helper: a("f.surplus.help"), units: Pt }
     ]} @value-changed=${(i) => this._setting(i.detail.key, i.detail.value)}></em-form>
         ${s && e.surplus_entity !== s ? d`<div><button class="outline" ?disabled=${this._busy} @click=${() => this._setting("surplus_entity", s)}>
           <ha-icon icon="mdi:solar-power"></ha-icon>${a("set.surplus_solarmind")}</button></div>` : g}
@@ -3569,7 +3575,7 @@ let le = class extends L {
         <em-form .hass=${this.hass} .data=${{ ...e, _min: e.peak_min_w / 1e3 }} .fields=${[
       { key: "default_range", kind: "select", label: a("f.default_range"), helper: a("f.default_range.help"), options: Le() },
       { key: "fuse_a", kind: "number", label: a("f.fuse_a"), unit: "A" },
-      { key: "month_peak_entity", kind: "entity", label: a("f.month_peak_entity"), helper: a("f.month_peak_entity.help"), units: Ot },
+      { key: "month_peak_entity", kind: "entity", label: a("f.month_peak_entity"), helper: a("f.month_peak_entity.help"), units: Pt },
       { key: "_min", kind: "number", label: a("f.peak_min_w"), helper: a("f.peak_min_w.help"), unit: "kW", step: 0.1 }
     ]} @value-changed=${(t) => this._setting(t.detail.key, t.detail.value)}></em-form>
       </section>`;
@@ -3696,7 +3702,7 @@ let q = class extends L {
     }, Vn);
     try {
       this._setConfig(await Ai(this.hass));
-      const e = await Pi(this.hass, (t) => this._live = t);
+      const e = await Oi(this.hass, (t) => this._live = t);
       this.isConnected ? this._unsub = e : e();
     } catch (e) {
       this._error = (e == null ? void 0 : e.message) ?? String(e);
@@ -3729,13 +3735,13 @@ let q = class extends L {
         this._earlier(s, n, i)
       ]);
       if (t !== this._load) return;
-      const f = Object.fromEntries(s.map((p) => [p, [...h[p] ?? [], ...c[p] ?? []]])), m = new Date(n).toLocaleDateString(Tt(), { month: "long", timeZone: i });
+      const f = Object.fromEntries(s.map((p) => [p, [...h[p] ?? [], ...c[p] ?? []]])), u = new Date(n).toLocaleDateString(Tt(), { month: "long", timeZone: i });
       this._model = Fi(
         e,
         { fine: r, hourly: l, daily: f },
         n,
         i,
-        m,
+        u,
         (p) => st(this.hass.states, p),
         (p) => {
           var y;
@@ -3781,7 +3787,7 @@ let q = class extends L {
       </div>
       ${d`<nav>${["overview", "notifications", ...t ? ["settings"] : []].map((o) => d`<button ?disabled=${this._editing} aria-current=${this._tab === o ? "page" : "false"} @click=${() => this._tab = o}>${a(`tab.${o}`)}</button>`)}</nav>`}</div>
       <main>
-        ${e && e.version !== "0.8.1" ? d`<div class="note"><span>${a("panel.stale")}</span><button class="text" @click=${() => location.reload()}>${a("panel.reload")}</button></div>` : g}
+        ${e && e.version !== "0.8.2" ? d`<div class="note"><span>${a("panel.stale")}</span><button class="text" @click=${() => location.reload()}>${a("panel.reload")}</button></div>` : g}
         ${this._error || this._statsError ? d`<div class="note" role="alert"><span>${this._error || a("panel.no_stats", { error: this._statsError })}</span></div>` : g}
         ${e ? this._tab === "settings" && t ? d`<em-settings .hass=${this.hass} .config=${e} .live=${this._live} .noStats=${this._noStats}
               @saving=${() => this._flash("saving")} @failed=${() => this._flash("error")} @saved=${(o) => {
