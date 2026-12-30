@@ -29,7 +29,7 @@ describe("the cards of the overview", () => {
   });
 
   it("keeps spots empty where they were put", () => {
-    const start = { card_order: ["flow", "live"], card_widths: {}, default_range: "day" as const };
+    const start = { card_order: ["flow", "live"], card_widths: {}, card_hidden: [], default_range: "day" as const };
     const one = addGap(start, "flow");
     expect(one.card_order.slice(0, 3)).toEqual(["flow", "gap-1", "live"]);
     expect(one.card_widths).toEqual({ "gap-1": "third" });

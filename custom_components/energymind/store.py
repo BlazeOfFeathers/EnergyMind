@@ -75,6 +75,8 @@ class EnergyMindStore:
         self.settings["card_order"] = (
             list(dict.fromkeys(x for x in order if _movable(x))) if isinstance(order, list) else []
         )
+        hidden = self.settings["card_hidden"]
+        self.settings["card_hidden"] = [x for x in CARDS if x in hidden] if isinstance(hidden, list) else []
         widths = self.settings["card_widths"]
         self.settings["card_widths"] = (
             {card: width for card, width in widths.items() if _movable(card) and width in WIDTHS}

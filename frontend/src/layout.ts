@@ -6,7 +6,7 @@ export type Card = "flow" | "live" | "tips" | "period" | "electricity" | "solar"
 export type Gap = `gap-${number}`;
 export type Item = Card | Gap;
 export const isGap = (id: string): id is Gap => id.startsWith("gap-");
-export type Layout = Pick<Settings, "card_order" | "card_widths" | "default_range">;
+export type Layout = Pick<Settings, "card_order" | "card_widths" | "card_hidden" | "default_range">;
 /** How much of a row a card takes; without a choice it shares the row with its neighbours. */
 export const WIDTHS = ["third", "half", "two_thirds", "full"] as const;
 

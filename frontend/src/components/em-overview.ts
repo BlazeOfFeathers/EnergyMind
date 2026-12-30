@@ -36,7 +36,7 @@ export class EmOverview extends LitElement {
   /** Whether the cards are being arranged. */
   @property({ type: Boolean }) editing = false;
   /** The arrangement while editing; the panel saves it. */
-  @state() layout: Layout = { card_order: [], card_widths: {}, default_range: "day" };
+  @state() layout: Layout = { card_order: [], card_widths: {}, card_hidden: [], default_range: "day" };
   @state() private _dragged: Item | null = null;
   @query(".cards") private _cards?: HTMLElement;
   /** The order of the elements. It stays put during a drag: a phone loses the touch on an element that moves. */
@@ -61,8 +61,8 @@ export class EmOverview extends LitElement {
       @media (max-width: 600px) {
         .chips { flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--em-border); border-radius: var(--em-radius); background: var(--em-surface); }
         .chips::-webkit-scrollbar { display: none; }
-        .chip { flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 0; min-height: 0; padding: 5px 7px; border: 0; border-radius: 0; background: none; white-space: nowrap; }
-        .chip ha-icon, .chip .long { display: none; }
+        .chips .chip { flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 0; min-height: 0; padding: 5px 7px; border: 0; border-radius: 0; background: none; white-space: nowrap; }
+        .chips .chip ha-icon, .chip .long { display: none; }
         .chip .short { display: inline; }
         .chip span { font-size: 11px; line-height: 14px; color: var(--secondary-text-color); }
         .chip .strong { font-size: 14px; line-height: 18px; color: var(--primary-text-color); }
@@ -101,7 +101,12 @@ export class EmOverview extends LitElement {
       .edit .body { flex: none; max-height: 150px; overflow: hidden; pointer-events: none; opacity: 0.6; border-top: 1px solid var(--em-border); -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
       .grip { flex: 1; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 8px; padding: 8px; touch-action: none; }
       .grip > ha-icon { color: var(--secondary-text-color); }
-      .grip .name { flex: 1 1 120px; font-weight: 500; }
+      .grip .name { flex: 1 1 90px; font-weight: 500; }
+      .tools { flex: none; display: flex; margin-right: -4px; }
+      .tools button.icon { width: 36px; height: 36px; }
+      .hidden { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+      button.chip { color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+      button.chip:hover { border-color: var(--primary-color); }
       .grip em-segmented { flex: 1 1 100%; }
       .grip .always { font-size: 13px; padding-right: 8px; }
       .cell.third .always { display: none; } /* else the arrows wrap */
@@ -155,8 +160,8 @@ export class EmOverview extends LitElement {
   willUpdate(changed: Map<string, unknown>) {
     if (changed.has("editing")) {
       this._endDrag();
-      const { card_order, card_widths, default_range } = this.config.settings;
-      this.layout = { card_order: cardOrder(card_order), card_widths: { ...card_widths }, default_range };
+      const { card_order, card_widths, card_hidden, default_range } = this.config.settings;
+      this.layout = { card_order: cardOrder(card_order), card_widths: { ...card_widths }, card_hidden: [...(card_hidden ?? [])], default_range };
       this._places.clear();
     }
     if (!this._drag) this._dom = cardOrder(this.editing ? this.layout.card_order : this.config.settings.card_order);
@@ -613,6 +618,12 @@ export class EmOverview extends LitElement {
     this.layout = { ...this.layout, card_widths: width ? { ...rest, [id]: width } : rest };
   }
 
+  private _hide(id: Item, hide: boolean) {
+    const rest = this.layout.card_hidden.filter((x) => x !== id);
+    this.layout = { ...this.layout, card_hidden: hide ? [...rest, id] : rest };
+    this._places.delete(id); // it comes back in place, not sliding in from where it was
+  }
+
   private _grip(id: Item, first: boolean, last: boolean) {
     const name = this._title(id);
     const shows = CARDS.find((c) => c.id === id)?.shows;
@@ -620,9 +631,11 @@ export class EmOverview extends LitElement {
     const add = t(gap ? "edit.gap_remove" : "edit.gap_add");
     return html`<div class="grip"><ha-icon icon="mdi:drag"></ha-icon><span class="name">${name}</span>
       ${shows ? html`<span class="muted always">${t(shows === "now" ? "edit.now" : "edit.period")}</span>` : nothing}
+      <span class="tools">
+      ${gap ? nothing : html`<button class="icon" aria-label="${t("edit.hide")}: ${name}" title=${t("edit.hide")} @click=${() => this._hide(id, true)}><ha-icon icon="mdi:eye-off-outline"></ha-icon></button>`}
       <button class="icon gaps" aria-label="${add}: ${name}" title=${add} @click=${() => (this.layout = gap ? removeGap(this.layout, id) : addGap(this.layout, id))}><ha-icon icon=${gap ? "mdi:close" : "mdi:plus-box-outline"}></ha-icon></button>
       <button class="icon" ?disabled=${first} aria-label="${t("set.up")}: ${name}" title=${t("set.up")} @click=${() => this._step(id, -1)}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
-      <button class="icon" ?disabled=${last} aria-label="${t("set.down")}: ${name}" title=${t("set.down")} @click=${() => this._step(id, 1)}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
+      <button class="icon" ?disabled=${last} aria-label="${t("set.down")}: ${name}" title=${t("set.down")} @click=${() => this._step(id, 1)}><ha-icon icon="mdi:arrow-down"></ha-icon></button></span>
       <em-segmented size="sm" role="group" aria-label="${t("edit.width")}: ${name}" .value=${this.layout.card_widths[id] ?? ""} .options=${[...(gap ? [] : [""]), ...WIDTHS].map((value) => ({ value, label: t(`width.${value || "auto"}` as "width.auto") }))}
         @value-changed=${(e: CustomEvent) => this._setWidth(id, e.detail.value)}></em-segmented></div>`;
   }
@@ -632,14 +645,17 @@ export class EmOverview extends LitElement {
     const edit = this.editing;
     const busy = this.period.at !== this.shown.at || this.period.view !== this.shown.view;
     const order = edit ? cardOrder(this.layout.card_order) : this._dom;
-    const cards = this._dom.map((id) => ({ id, size: CARDS.find((c) => c.id === id)?.size ?? "", content: this._card(id, l) })).filter((c) => c.content !== nothing);
+    const hidden = new Set<string>(edit ? this.layout.card_hidden : this.config.settings.card_hidden ?? []);
+    const cards = this._dom.filter((id) => !hidden.has(id)).map((id) => ({ id, size: CARDS.find((c) => c.id === id)?.size ?? "", content: this._card(id, l) })).filter((c) => c.content !== nothing);
+    const away = edit ? this._dom.filter((id) => hidden.has(id) && this._card(id, l) !== nothing) : [];
     const widths = edit ? this.layout.card_widths : this.config.settings.card_widths ?? {};
     const shown = order.filter((id) => cards.some((c) => c.id === id));
     return html`
       ${edit ? html`<div class="hint"><span>${t("edit.hint")} <span class="only-wide"><ha-icon icon="mdi:plus-box-outline"></ha-icon> ${t("edit.hint_gap")}</span></span>
           <em-segmented size="sm" aria-label=${t("f.default_range")} .options=${[{ value: "day", label: t("range.day") }, { value: "month", label: t("range.month") }]} .value=${this.layout.default_range}
             @value-changed=${(e: CustomEvent) => (this.layout = { ...this.layout, default_range: e.detail.value })}></em-segmented>
-          <button class="text" @click=${() => (this.layout = { card_order: cardOrder([]), card_widths: {}, default_range: "day" })}>${t("edit.reset")}</button></div>`
+          <button class="text" @click=${() => (this.layout = { card_order: cardOrder([]), card_widths: {}, card_hidden: [], default_range: "day" })}>${t("edit.reset")}</button></div>
+        ${away.length ? html`<div class="hidden" role="group" aria-label=${t("edit.hidden")}><span class="muted">${t("edit.hidden")}</span>${away.map((id) => html`<button class="chip" aria-label="${t("edit.show")}: ${this._title(id)}" title=${t("edit.show")} @click=${() => this._hide(id, false)}><ha-icon icon="mdi:eye-outline"></ha-icon>${this._title(id)}</button>`)}</div>` : nothing}`
         : this._chips(l)}
       <div class="cards ${edit ? "edit" : ""} ${busy ? "busy" : ""}" aria-busy=${busy ? "true" : "false"}>${repeat(cards, (c) => c.id, ({ id, size, content }) => html`
         <div class="cell ${widths[id] ?? size} ${this._dragged === id ? "dragged" : ""}" data-card=${id} ?data-gap=${isGap(id)} style=${this._dragged ? `order:${order.indexOf(id)}` : ""} @pointerdown=${(e: PointerEvent) => this._hold(e, id)}>

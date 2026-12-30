@@ -124,6 +124,8 @@ async def test_peaks_and_settings(hass: HomeAssistant, hass_ws_client, entry) ->
     assert result["settings"]["card_order"] == ["flow", "gap-1", "gas", "period"]
     result = (await call(client, type="energymind/settings/save", settings={"card_order": None}))["result"]
     assert result["settings"]["card_order"] == []
+    result = (await call(client, type="energymind/settings/save", settings={"card_hidden": ["live", "gap-1", 3]}))["result"]
+    assert result["settings"]["card_hidden"] == ["live"]
     widths = {"flow": "third", "gap-1": "half", "gas": "huge", "nope": "half"}
     result = (await call(client, type="energymind/settings/save", settings={"card_widths": widths}))["result"]
     assert result["settings"]["card_widths"] == {"flow": "third", "gap-1": "half"}

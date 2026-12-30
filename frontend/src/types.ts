@@ -33,7 +33,7 @@ export interface Device {
   advice: boolean; advice_power_w: number | null; advice_every_days: number | null;
 }
 export interface Settings { fuse_a: number | null; month_peak_entity: string | null; peak_min_w: number; capacity_price_kw_year: number | null; default_range: View;
-  card_order: string[]; card_widths: Record<string, string>;
+  card_order: string[]; card_widths: Record<string, string>; card_hidden: string[];
   surplus_entity: string | null; advice_solar_pct: number | null; advice_price: number | null;
   advice_peak: boolean;
 }
