@@ -6,11 +6,9 @@ import "./em-month-select";
 import { t } from "../i18n";
 import type { Bucket, Values } from "../model";
 import { cardStyles, tokens } from "../styles/tokens";
-import type { Range } from "../types";
+import type { View } from "../types";
 import "./em-bars";
 import type { Stack } from "./em-bars";
-import "./shared/em-segmented";
-import type { SegOption } from "./shared/em-segmented";
 
 /** What the bars show. */
 export interface Chart { buckets: Bucket[]; stacks: Stack[]; below?: Stack; ghost?: { name: string; values: Values }; unit: string; decimals?: number; summary?: string; light?: boolean }
@@ -18,25 +16,19 @@ export interface Chart { buckets: Bucket[]; stacks: Stack[]; below?: Stack; ghos
 /** A value with what it is about, such as "4,80 kWh" and "Vandaag". */
 export interface Figure { label: string; value: [string, string]; cost?: string }
 
-/** One energy carrier: the value of the chosen view in large, others below it, and bars. Slots: `parts` above and `past` below the bars. */
+/** One energy carrier over the chosen period: the total in large, and bars. Slots: `parts` above and `past` below the bars. */
 @customElement("em-carrier")
 export class EmCarrier extends LitElement {
   @property() name = "";
   @property() icon = "";
   @property() color = "";
-  @property() status = "";
-  @property({ type: Boolean }) active = false;
   @property({ attribute: false }) main: Figure = { label: "", value: ["–", ""] };
-  @property({ attribute: false }) others: Figure[] = [];
-  /** The views to choose from on the card itself. */
-  @property({ attribute: false }) options: SegOption[] = [];
-  @property() average = "";
   @property({ attribute: false }) chart?: Chart;
   @property({ attribute: false }) compare: { day: number | null; month: number | null } = { day: null, month: null };
   /** The choice of earlier months to compare with. */
   @property({ attribute: false }) months: MonthChoice[] = [];
   @property() picked = "";
-  @property() range: Range = "day";
+  @property() range: View = "day";
 
   static styles = [
     tokens,
@@ -46,28 +38,21 @@ export class EmCarrier extends LitElement {
       .card { height: 100%; }
       .top { display: flex; justify-content: space-between; gap: 8px 16px; }
       .title { display: flex; align-items: center; gap: 9px; min-height: 36px; --mdc-icon-size: 21px; }
-      .status { font-size: 14px; color: var(--secondary-text-color); }
-      .status.on { color: var(--em-grid-text); }
       .main { text-align: right; font-variant-numeric: tabular-nums; }
       .now { display: flex; justify-content: flex-end; gap: 5px; white-space: nowrap; }
       .now b { font-size: 46px; font-weight: 300; line-height: 1; letter-spacing: -1px; }
       .now span { padding-top: 3px; font-size: 17px; font-weight: 300; color: var(--secondary-text-color); }
       .label { font-size: 13px; color: var(--secondary-text-color); }
       .now + .label { padding-top: 4px; }
-      .row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 20px; }
-      .side { display: flex; gap: 24px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-      .side b { font-size: 18px; font-weight: 500; }
       .cost { font-size: 14px; color: var(--secondary-text-color); }
       .compare { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; font-size: 13px; }
       .note { padding: 4px 11px; border-radius: 14px; border: 1px solid var(--em-border); }
       em-bars { flex: 1; }
-      @media (max-width: 600px) { .row em-segmented { flex: 1 1 100%; } }
       @media (max-width: 360px) { .now b { font-size: 36px; } }
     `,
   ];
 
   private _note(): string {
-    if (this.range === "now") return this.average ? t("cmp.average", { v: this.average }) : "";
     const c = this.compare[this.range];
     if (c === null) return "";
     const pct = Math.round(c * 100);
@@ -81,19 +66,14 @@ export class EmCarrier extends LitElement {
 
   render() {
     const note = this._note();
-    const { main, others } = this;
+    const { main } = this;
     const c = this.chart;
     const month = this.range === "month" && this.months.length > 0;
     return html`<section class="card pad" aria-label=${this.name}>
       <div class="top">
-        <div><div class="title"><ha-icon .icon=${this.icon} style="color:${this.color}"></ha-icon><h2>${this.name}</h2></div>
-          ${this.status ? html`<div class="status ${this.active ? "on" : ""}">${this.status}</div>` : nothing}</div>
+        <div class="title"><ha-icon .icon=${this.icon} style="color:${this.color}"></ha-icon><h2>${this.name}</h2></div>
         <div class="main"><div class="now"><b>${main.value[0]}</b><span>${main.value[1]}</span></div><div class="label">${main.label}${main.cost ? html` · <span class="cost">${main.cost}</span>` : nothing}</div></div>
       </div>
-      ${others.length || this.options.length ? html`<div class="row">
-        <div class="side">${others.map((x) => html`<div><div class="label">${x.label}</div><b>${x.value.join(" ").trim()}</b>${x.cost ? html`<div class="cost">${x.cost}</div>` : nothing}</div>`)}</div>
-        ${this.options.length ? html`<em-segmented .options=${this.options} .value=${this.range === "now" ? "now" : "period"}></em-segmented>` : nothing}
-      </div>` : nothing}
       <slot name="parts"></slot>
       ${note || month ? html`<div class="compare">${note ? html`<span class="note">${note}</span>` : nothing}
         ${month ? html`<em-month-select .months=${this.months} .value=${this.picked}></em-month-select>` : nothing}</div>` : nothing}

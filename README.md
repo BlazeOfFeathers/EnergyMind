@@ -44,11 +44,11 @@ Zonder HACS: kopieer `custom_components/energymind` naar `config/custom_componen
 
 ## Vandaag, maand en terug in de tijd
 
-Bovenaan het overzicht kies je *Vandaag* of *Maand*. Met de pijltjes ga je naar vorige dagen of maanden, en via de datum spring je er rechtstreeks naartoe. Die keuze geldt voor alle kaders samen. Alleen *Elektriciteit*, *Energiestroom*, *Verbruik per fase* en *Elektriciteit per apparaat* kan je apart op *Nu* zetten voor het verbruik van dit moment. Ga je terug in de tijd, dan gaan ook die kaders mee. Je kan zo ver terug als Home Assistant statistieken heeft.
+Elk kader toont ofwel nu, ofwel de gekozen periode, nooit door elkaar. *Energiestroom*, *Verbruik op dit moment*, *Goed moment om te starten* en *Belasting per fase* tonen altijd nu en dragen het label *Nu*. In het kader *Periode* kies je *Vandaag* of *Maand*. Met de pijltjes ga je naar vorige dagen of maanden, en via de datum spring je er rechtstreeks naartoe. *Elektriciteit*, *Zonneproductie*, *Gas*, *Water*, *Kosten* en *Elektriciteit per apparaat* volgen die keuze. *Piekvermogen* toont dit kwartier en de maandpieken. Je kan zo ver terug als Home Assistant statistieken heeft.
 
 ## Indeling
 
-Met het potlood rechtsboven op het overzicht verandert een beheerder de volgorde: versleep de kaders, met de muis of met je vinger aan de titelbalk. Daar kies je ook of het overzicht opent op vandaag of op de maand, en welke kaders over elektriciteit op *Nu* openen. De indeling geldt voor alle gebruikers.
+Met het potlood rechtsboven op het overzicht verandert een beheerder de volgorde: versleep de kaders, ook dat van de periode, met de muis of met je vinger aan de titelbalk. Daar kies je ook of het overzicht opent op vandaag of op de maand. De indeling geldt voor alle gebruikers.
 
 ## Maanden vergelijken
 

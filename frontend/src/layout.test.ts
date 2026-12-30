@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardOrder, CARDS, moveCard, opensLive } from "./layout";
+import { cardOrder, CARDS, moveCard } from "./layout";
 
 const usual = CARDS.map((c) => c.id);
 
@@ -13,18 +13,18 @@ describe("the cards of the overview", () => {
     const saved = ["devices", ...usual.filter((x) => x !== "devices" && x !== "costs"), "unknown"];
     const order = cardOrder(saved);
     expect(order[0]).toBe("devices");
-    expect(order.indexOf("costs")).toBe(order.indexOf("tips") + 1);
+    expect(order.indexOf("costs")).toBe(order.indexOf("water") + 1);
     expect(order).toHaveLength(usual.length);
   });
   it("move to the place of another card, both ways", () => {
     expect(moveCard(["gas", "water", "flow", "peak"], "gas", "flow")).toEqual(["water", "flow", "gas", "peak"]);
     expect(moveCard(["gas", "water", "flow", "peak"], "peak", "water")).toEqual(["gas", "peak", "water", "flow"]);
   });
-  it("open on the present only where that makes sense", () => {
-    expect(opensLive("electricity", { card_views: {} })).toBe(false);
-    expect(opensLive("electricity", { card_views: { electricity: "now" } })).toBe(true);
-    expect(opensLive("flow", { card_views: {} })).toBe(true);
-    expect(opensLive("flow", { card_views: { flow: "month" } })).toBe(false); // saved by 0.6.0
-    expect(opensLive("gas", { card_views: { gas: "now" } })).toBe(false); // saved by 0.6.0
+  it("put the choice of period above the first card that uses it", () => {
+    const saved = ["flow", "peak", "gas", "electricity", "costs"]; // from before there was such a card
+    const order = cardOrder(saved);
+    expect(order.indexOf("period")).toBe(order.indexOf("gas") - 1);
+    expect(order.indexOf("live")).toBe(1);
+    expect(cardOrder(["period", ...usual.filter((x) => x !== "period")])[0]).toBe("period");
   });
 });

@@ -119,12 +119,11 @@ async def test_peaks_and_settings(hass: HomeAssistant, hass_ws_client, entry) ->
     for value, stored in (("month", "month"), ("year", "day"), ("now", "day")):
         result = (await call(client, type="energymind/settings/save", settings={"default_range": value}))["result"]
         assert result["settings"]["default_range"] == stored
-    layout = {"card_order": ["flow", "gas", "flow", "nope"], "card_views": {"flow": "now", "electricity": "period", "gas": "year", "nope": "now"}}
-    result = (await call(client, type="energymind/settings/save", settings=layout))["result"]
-    assert result["settings"]["card_order"] == ["flow", "gas"]
-    assert result["settings"]["card_views"] == {"flow": "now", "electricity": "period"}
-    result = (await call(client, type="energymind/settings/save", settings={"card_order": None, "card_views": 1}))["result"]
-    assert (result["settings"]["card_order"], result["settings"]["card_views"]) == ([], {})
+    order = ["flow", "gas", "flow", "nope", "period"]
+    result = (await call(client, type="energymind/settings/save", settings={"card_order": order}))["result"]
+    assert result["settings"]["card_order"] == ["flow", "gas", "period"]
+    result = (await call(client, type="energymind/settings/save", settings={"card_order": None}))["result"]
+    assert result["settings"]["card_order"] == []
 
 
 @pytest.mark.parametrize(

@@ -40,6 +40,8 @@ export const cardStyles = css`
   .pad { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
   .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
   h2 { margin: 0; font-size: 17px; font-weight: 500; line-height: 24px; }
+  .live { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 14px; background: var(--em-fill); font-size: 13px; font-weight: 500; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--em-ok); }
   .muted { color: var(--secondary-text-color); }
   .strong { font-weight: 500; }
   button { font: inherit; }

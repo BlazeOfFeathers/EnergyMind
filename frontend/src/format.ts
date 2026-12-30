@@ -23,7 +23,7 @@ export const change = (ratio: number): string => {
 export const money = (v: number | null | undefined): string => {
   if (v === null || v === undefined || !Number.isFinite(v)) return "–";
   try {
-    return v.toLocaleString(LOCALE, { style: "currency", currency: CURRENCY });
+    return (Math.abs(v) < 0.005 ? 0 : v).toLocaleString(LOCALE, { style: "currency", currency: CURRENCY });
   } catch {
     return `${CURRENCY} ${num(v, 2)}`;
   }

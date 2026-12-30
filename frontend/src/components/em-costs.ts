@@ -20,7 +20,7 @@ export const hasPrices = (m: Model | null, c: Config): boolean =>
 export const monthTotal = (m: Model, c: Config, live: Live | undefined): number =>
   PARTS.reduce((a, { key, sign }) => a + sign * total(m.costs.month[key] ?? []), 0) + (capacityCost(live?.month_peak_w, c.settings) ?? 0);
 
-/** What electricity, gas and water cost: today, this month and against an earlier month. */
+/** What electricity, gas and water cost: over the chosen period, and a month against an earlier one. */
 @customElement("em-costs")
 export class EmCosts extends LitElement {
   @property({ attribute: false }) config!: Config;
@@ -75,7 +75,7 @@ export class EmCosts extends LitElement {
     });
     const s = this.config.settings;
     const capacity = capacityCost(this.live?.month_peak_w, s);
-    if (capacity !== null && !(this.past && this.range !== "month")) {
+    if (capacity !== null && this.range === "month") {
       rows.push({ label: t("cost.capacity"), color: "var(--em-rest)", day: null, month: capacity, then: then ? capacityCost(this.live?.months[then.key]?.w, s) : null });
     }
     return rows;
@@ -83,8 +83,7 @@ export class EmCosts extends LitElement {
 
   private _table(rows: ReturnType<EmCosts["_rows"]>) {
     const add = (f: (x: (typeof rows)[number]) => number | null) => rows.reduce((a, x) => a + (f(x) ?? 0), 0);
-    const day = !this.past || this.range !== "month";
-    const whole = !this.past || this.range === "month";
+    const whole = this.range === "month";
     const comparable = rows.length > 0 && rows.every((x) => x.then !== null);
     const sum = { day: add((x) => x.day), month: add((x) => x.month), then: comparable ? add((x) => x.then) : null };
     const name = this.other ? monthName(this.other.key, this.model.today.key.slice(0, 4), "short") : "";
@@ -94,10 +93,10 @@ export class EmCosts extends LitElement {
       return html`<td>${money(then)}</td><td>${ratio === null ? "–" : change(ratio)}</td>`;
     };
     return html`<div class="scroll"><table>
-      <thead><tr><th scope="col">${t("cost.item")}</th>${day ? html`<th scope="col">${this.past ? this.label : t("today")}</th>` : nothing}${whole ? html`<th scope="col">${this.past ? this.label : t("this_month")}</th>` : nothing}
+      <thead><tr><th scope="col">${t("cost.item")}</th><th scope="col">${this.label}</th>
         ${this.other && whole ? html`<th scope="col">${this.past ? name : t("cost.same_days", { month: name })}</th><th scope="col">${t("cost.diff")}</th>` : nothing}</tr></thead>
-      <tbody>${rows.map((x) => html`<tr><th scope="row"><span><i style="background:${x.color}"></i>${x.label}</span></th>${day ? html`<td>${money(x.day)}</td>` : nothing}${whole ? html`<td>${money(x.month)}</td>` : nothing}${versus(x.month, x.then)}</tr>`)}</tbody>
-      <tfoot><tr><th scope="row">${t("cost.total")}</th>${day ? html`<td>${money(sum.day)}</td>` : nothing}${whole ? html`<td>${money(sum.month)}</td>` : nothing}${versus(sum.month, sum.then)}</tr></tfoot>
+      <tbody>${rows.map((x) => html`<tr><th scope="row"><span><i style="background:${x.color}"></i>${x.label}</span></th><td>${money(whole ? x.month : x.day)}</td>${versus(x.month, x.then)}</tr>`)}</tbody>
+      <tfoot><tr><th scope="row">${t("cost.total")}</th><td>${money(whole ? sum.month : sum.day)}</td>${versus(sum.month, sum.then)}</tr></tfoot>
     </table></div>
     ${rows.some((x) => x.label === t("cost.capacity")) ? html`<div class="muted note">${t("cost.capacity_note")}</div>` : nothing}`;
   }
@@ -130,7 +129,7 @@ export class EmCosts extends LitElement {
     const other = month && this.other ? { name: monthName(this.other.key, m.today.key.slice(0, 4)), values: this._net(this.other) } : undefined;
     return html`<section class="card pad" aria-label=${t("cost.title")}>
       <div class="head"><h2>${t("cost.title")}</h2><div class="pickers">
-        ${month || !this.past ? html`<em-month-select .months=${this.months} .value=${this.other?.key ?? ""}></em-month-select>` : nothing}</div></div>
+        ${month ? html`<em-month-select .months=${this.months} .value=${this.other?.key ?? ""}></em-month-select>` : nothing}</div></div>
       <div class="total"><b>${money(rows.reduce((a, x) => a + (x[r] ?? 0), 0))}</b><span class="muted">${this.label}</span></div>
       <div class="split">
         ${charted ? html`<div class="side"><div class="muted note">${t(this.past ? (month ? "cost.past.month" : "cost.past.day") : month ? "cost.sub.month" : "cost.sub.day", { when: this.label })}</div>
