@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardOrder, CARDS, moveCard } from "./layout";
+import { cardOrder, CARDS, addGap, moveCard, removeGap } from "./layout";
 
 const usual = CARDS.map((c) => c.id);
 
@@ -26,5 +26,17 @@ describe("the cards of the overview", () => {
     expect(order.indexOf("period")).toBe(order.indexOf("gas") - 1);
     expect(order.indexOf("live")).toBe(1);
     expect(cardOrder(["period", ...usual.filter((x) => x !== "period")])[0]).toBe("period");
+  });
+
+  it("keeps spots empty where they were put", () => {
+    const start = { card_order: ["flow", "live"], card_widths: {}, default_range: "day" as const };
+    const one = addGap(start, "flow");
+    expect(one.card_order.slice(0, 3)).toEqual(["flow", "gap-1", "live"]);
+    expect(one.card_widths).toEqual({ "gap-1": "third" });
+    expect(cardOrder(one.card_order)).toEqual(one.card_order);
+    const two = addGap(one, "live");
+    expect(two.card_order.indexOf("gap-2")).toBe(3);
+    expect(removeGap(two, "gap-1").card_order).not.toContain("gap-1");
+    expect(removeGap(two, "gap-1").card_widths).toEqual({ "gap-2": "third" });
   });
 });

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import re
 import uuid
 from typing import Any
 
@@ -22,7 +23,13 @@ from .const import (
     SOURCES,
     STORAGE_KEY,
     STORAGE_VERSION,
+    WIDTHS,
 )
+
+
+def _movable(value: Any) -> bool:
+    """Whether this is a card of the overview, or a spot that is left empty on purpose."""
+    return isinstance(value, str) and (value in CARDS or re.fullmatch(r"gap-\d{1,4}", value) is not None)
 
 
 def normalize(collection: str, data: dict[str, Any], existing: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -66,7 +73,13 @@ class EnergyMindStore:
             self.settings["default_range"] = DEFAULT_SETTINGS["default_range"]
         order = self.settings["card_order"]
         self.settings["card_order"] = (
-            list(dict.fromkeys(x for x in order if x in CARDS)) if isinstance(order, list) else []
+            list(dict.fromkeys(x for x in order if _movable(x))) if isinstance(order, list) else []
+        )
+        widths = self.settings["card_widths"]
+        self.settings["card_widths"] = (
+            {card: width for card, width in widths.items() if _movable(card) and width in WIDTHS}
+            if isinstance(widths, dict)
+            else {}
         )
 
     def _data(self) -> dict[str, Any]:

@@ -1,18 +1,23 @@
 import { LitElement, css, html, nothing } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import { locale } from "../format";
 import { t } from "../i18n";
 import { periodAt, startOf, step, switchTo, type Period } from "../period";
 import { cardStyles, tokens } from "../styles/tokens";
 import { midnight, partsOf } from "../time";
 import type { View } from "../types";
+import "./em-month-select";
+import type { MonthChoice } from "./em-month-select";
 import "./shared/em-segmented";
 
-/** Today or the month, and back in time. Fires `period` with the new choice. */
+/** Today or the month, back in time, and which earlier month to compare with. Fires `period` and `month-picked`. */
 @customElement("em-period")
 export class EmPeriod extends LitElement {
   @property({ attribute: false }) period!: Period;
   @property() tz = "UTC";
+  /** The earlier months to compare with, and the chosen one. */
+  @property({ attribute: false }) months: MonthChoice[] = [];
+  @property() picked = "";
 
   static styles = [
     tokens,
@@ -20,6 +25,7 @@ export class EmPeriod extends LitElement {
     css`
       :host { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 20px; }
       em-segmented { flex: 0 1 auto; }
+      .with { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--secondary-text-color); }
       .step { min-width: 0; display: flex; align-items: center; }
       button.icon { width: 36px; height: 36px; }
       .date { position: relative; min-width: 0; padding: 6px 4px; min-width: 92px; border-radius: 8px; text-align: center; font-size: 15px; font-weight: 500; white-space: nowrap; }
@@ -28,7 +34,7 @@ export class EmPeriod extends LitElement {
       /* The whole label opens the date picker of the phone or browser. */
       input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
       input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-      @media (max-width: 600px) { :host { gap: 0 4px; justify-content: space-between; } .date { min-width: 72px; padding: 6px 0; font-size: 14px; } }
+      @container (max-width: 440px) { :host { gap: 4px; justify-content: space-between; } .date { min-width: 72px; padding: 6px 0; font-size: 14px; } .with { flex: 1 1 100%; justify-content: space-between; padding: 0 2px 2px 8px; } }
     `,
   ];
 
@@ -46,13 +52,13 @@ export class EmPeriod extends LitElement {
     if (y > 1999 && m && d) this._go(periodAt(this.period.view, midnight(y, m, d, this.tz), Date.now(), this.tz));
   }
 
-  private _narrow = matchMedia("(max-width: 600px)");
-  private _resized = () => this.requestUpdate();
-  connectedCallback() { super.connectedCallback(); this._narrow.addEventListener("change", this._resized); }
-  disconnectedCallback() { super.disconnectedCallback(); this._narrow.removeEventListener("change", this._resized); }
+  @state() private _narrow = false;
+  private _resize = new ResizeObserver(([e]) => (this._narrow = e.contentRect.width > 0 && e.contentRect.width < 420));
+  connectedCallback() { super.connectedCallback(); this._resize.observe(this); }
+  disconnectedCallback() { super.disconnectedCallback(); this._resize.disconnect(); }
 
   render() {
-    const narrow = this._narrow.matches;
+    const narrow = this._narrow;
     const p = this.period;
     const now = Date.now();
     const start = p.at ?? startOf(p.view, now, this.tz);
@@ -70,6 +76,7 @@ export class EmPeriod extends LitElement {
         <label class="date"><span aria-live="polite">${text}</span><input type="date" aria-label=${t("period.pick")} .value=${this._iso(start)} max=${this._iso(now)} @change=${this._pick}></label>
         <button class="icon" ?disabled=${p.at === null} aria-label=${label("next")} title=${label("next")} @click=${go(1)}><ha-icon icon="mdi:chevron-right"></ha-icon></button>
         ${p.at === null ? nothing : html`<button class="icon" aria-label=${t("period.current")} title=${t("period.current")} @click=${() => this._go({ view: p.view, at: null })}><ha-icon icon="mdi:calendar-today"></ha-icon></button>`}
-      </div>`;
+      </div>
+      ${p.view === "month" && this.months.length ? html`<div class="with"><span aria-hidden="true">${t("cmp.with")}</span><em-month-select .months=${this.months} .value=${this.picked}></em-month-select></div>` : nothing}`;
   }
 }

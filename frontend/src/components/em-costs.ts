@@ -6,8 +6,6 @@ import { capacityCost, relative, soFar, total, type Costs, type Model, type Mont
 import { cardStyles, tableStyles, tokens } from "../styles/tokens";
 import type { Config, Live, Range } from "../types";
 import "./em-bars";
-import "./em-month-select";
-import type { MonthChoice } from "./em-month-select";
 import "./em-months";
 
 type Part = keyof Costs;
@@ -27,7 +25,6 @@ export class EmCosts extends LitElement {
   @property({ attribute: false }) model!: Model;
   @property({ attribute: false }) live?: Live;
   @property({ attribute: false }) other: Month | null = null;
-  @property({ attribute: false }) months: MonthChoice[] = [];
   @property() range: Range = "day";
   /** What the period is called; `past` when it is over. */
   @property() label = "";
@@ -40,9 +37,8 @@ export class EmCosts extends LitElement {
     css`
       :host { display: block; min-width: 0; }
       .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 36px; }
-      @media (max-width: 1000px) { .split { grid-template-columns: minmax(0, 1fr); } }
+      @container (max-width: 820px) { .split { grid-template-columns: minmax(0, 1fr); } }
       .side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-      .pickers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
       .note { font-size: 14px; }
       .total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-variant-numeric: tabular-nums; }
       .total b { font-size: 42px; font-weight: 300; line-height: 1.15; }
@@ -128,8 +124,7 @@ export class EmCosts extends LitElement {
     const stacks = PARTS.filter(({ key, sign }) => sign > 0 && c[key]).map(({ key }) => ({ name: this._label(key), color: this._colors[key], values: c[key]! }));
     const other = month && this.other ? { name: monthName(this.other.key, m.today.key.slice(0, 4)), values: this._net(this.other) } : undefined;
     return html`<section class="card pad" aria-label=${t("cost.title")}>
-      <div class="head"><h2>${t("cost.title")}</h2><div class="pickers">
-        ${month ? html`<em-month-select .months=${this.months} .value=${this.other?.key ?? ""}></em-month-select>` : nothing}</div></div>
+      <h2>${t("cost.title")}</h2>
       <div class="total"><b>${money(rows.reduce((a, x) => a + (x[r] ?? 0), 0))}</b><span class="muted">${this.label}</span></div>
       <div class="split">
         ${charted ? html`<div class="side"><div class="muted note">${t(this.past ? (month ? "cost.past.month" : "cost.past.day") : month ? "cost.sub.month" : "cost.sub.day", { when: this.label })}</div>

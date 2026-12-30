@@ -48,11 +48,11 @@ Elk kader toont ofwel nu, ofwel de gekozen periode, nooit door elkaar. *Energies
 
 ## Indeling
 
-Met het potlood rechtsboven op het overzicht verandert een beheerder de volgorde: versleep de kaders, ook dat van de periode, met de muis of met je vinger aan de titelbalk. Daar kies je ook of het overzicht opent op vandaag of op de maand. De indeling geldt voor alle gebruikers.
+Met het potlood rechtsboven op het overzicht verandert een beheerder de volgorde: versleep de kaders, ook dat van de periode, met de muis of met je vinger aan de titelbalk. Per kader kies je ook de breedte: 1/3, 1/2, 2/3 of de volledige rij. Met *Auto* vult een kader de plaats die op de rij over is. Met het plusje laat je na een kader een plaats leeg, die je ook kan verslepen en een breedte geeft. Op een tablet passen er twee naast elkaar, op een gsm staan ze onder elkaar, en daar vallen de lege plaatsen weg. Je kiest er ook of het overzicht opent op vandaag of op de maand. De indeling geldt voor alle gebruikers.
 
 ## Maanden vergelijken
 
-Kies in de maandweergave een vorige maand. EnergyMind vergelijkt de dagen tot en met vandaag met dezelfde dagen van die maand. Dat kan voor de maanden waarvan Home Assistant statistieken heeft. Ontbreken er dagen, dan verschijnt er geen percentage.
+Kies bij *Maand* in het kader *Periode* met welke vorige maand je vergelijkt. Die keuze geldt voor alle kaders. Bij *Vandaag* vergelijken de kaders met je gebruikelijke verbruik. EnergyMind vergelijkt de dagen tot en met vandaag met dezelfde dagen van die maand. Dat kan voor de maanden waarvan Home Assistant statistieken heeft. Ontbreken er dagen, dan verschijnt er geen percentage.
 
 ## Kosten
 

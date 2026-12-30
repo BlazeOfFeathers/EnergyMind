@@ -1,8 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { num } from "../format";
-import type { MonthChoice } from "./em-month-select";
-import "./em-month-select";
 import { t } from "../i18n";
 import type { Bucket, Values } from "../model";
 import { cardStyles, tokens } from "../styles/tokens";
@@ -25,9 +23,8 @@ export class EmCarrier extends LitElement {
   @property({ attribute: false }) main: Figure = { label: "", value: ["–", ""] };
   @property({ attribute: false }) chart?: Chart;
   @property({ attribute: false }) compare: { day: number | null; month: number | null } = { day: null, month: null };
-  /** The choice of earlier months to compare with. */
-  @property({ attribute: false }) months: MonthChoice[] = [];
-  @property() picked = "";
+  /** The name of the earlier month it is compared with. */
+  @property() than = "";
   @property() range: View = "day";
 
   static styles = [
@@ -56,10 +53,7 @@ export class EmCarrier extends LitElement {
     const c = this.compare[this.range];
     if (c === null) return "";
     const pct = Math.round(c * 100);
-    if (this.range === "month") { // the name of the month is in the choice beside it
-      return pct === 0 ? t("cmp.same_short") : `${pct > 0 ? "▲" : "▼"} ${t(pct > 0 ? "cmp.more_short" : "cmp.less_short", { pct: `${num(Math.abs(pct))}%` })}`;
-    }
-    const what = t("cmp.usual");
+    const what = this.range === "month" ? this.than : t("cmp.usual");
     if (pct === 0) return t("cmp.same", { what });
     return `${pct > 0 ? "▲" : "▼"} ${t(pct > 0 ? "cmp.more" : "cmp.less", { pct: `${num(Math.abs(pct))}%`, what })}`;
   }
@@ -68,15 +62,13 @@ export class EmCarrier extends LitElement {
     const note = this._note();
     const { main } = this;
     const c = this.chart;
-    const month = this.range === "month" && this.months.length > 0;
     return html`<section class="card pad" aria-label=${this.name}>
       <div class="top">
         <div class="title"><ha-icon .icon=${this.icon} style="color:${this.color}"></ha-icon><h2>${this.name}</h2></div>
         <div class="main"><div class="now"><b>${main.value[0]}</b><span>${main.value[1]}</span></div><div class="label">${main.label}${main.cost ? html` · <span class="cost">${main.cost}</span>` : nothing}</div></div>
       </div>
       <slot name="parts"></slot>
-      ${note || month ? html`<div class="compare">${note ? html`<span class="note">${note}</span>` : nothing}
-        ${month ? html`<em-month-select .months=${this.months} .value=${this.picked}></em-month-select>` : nothing}</div>` : nothing}
+      ${note ? html`<div class="compare"><span class="note">${note}</span></div>` : nothing}
       ${c ? html`<em-bars .buckets=${c.buckets} .stacks=${c.stacks} .below=${c.below} .ghost=${c.ghost} .unit=${c.unit} .decimals=${c.decimals} .summary=${c.summary ?? ""} .light=${!!c.light}></em-bars>` : nothing}
       <slot name="past"></slot>
     </section>`;

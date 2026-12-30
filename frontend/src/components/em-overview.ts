@@ -3,7 +3,7 @@ import { customElement, property, query, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { change, currencySymbol, kwh, locale, money, monthName, num, power, split, volume, watts } from "../format";
 import { t } from "../i18n";
-import { cardOrder, CARDS, moveCard, type Card, type Layout } from "../layout";
+import { addGap, cardOrder, CARDS, isGap, moveCard, removeGap, WIDTHS, type Item, type Layout } from "../layout";
 import { liveValues, relative, soFar, stateNumber, total, type LiveValues, type Model, type Month, type Values } from "../model";
 import { cardStyles, tableStyles, tokens } from "../styles/tokens";
 import type { Period } from "../period";
@@ -14,7 +14,6 @@ import "./em-carrier";
 import type { Chart, Figure } from "./em-carrier";
 import "./em-flow";
 import { hasPrices, monthTotal } from "./em-costs";
-import "./em-month-select";
 import "./em-months";
 import "./em-period";
 import "./shared/em-segmented";
@@ -37,13 +36,13 @@ export class EmOverview extends LitElement {
   /** Whether the cards are being arranged. */
   @property({ type: Boolean }) editing = false;
   /** The arrangement while editing; the panel saves it. */
-  @state() layout: Layout = { card_order: [], default_range: "day" };
-  @state() private _dragged: Card | null = null;
+  @state() layout: Layout = { card_order: [], card_widths: {}, default_range: "day" };
+  @state() private _dragged: Item | null = null;
   @query(".cards") private _cards?: HTMLElement;
   /** The order of the elements. It stays put during a drag: a phone loses the touch on an element that moves. */
-  private _dom: Card[] = [];
-  private _places = new Map<Card, { x: number; y: number }>();
-  private _drag?: { id: Card; grabX: number; grabY: number; x: number; y: number; over: Card | null; before: string[]; frame: number };
+  private _dom: Item[] = [];
+  private _places = new Map<Item, { x: number; y: number }>();
+  private _drag?: { id: Item; grabX: number; grabY: number; x: number; y: number; over: Item | null; before: string[]; frame: number };
   @state() private _picked: string | null = null;
   /** The month to compare with; undefined = the one before this month, "" = none. */
   @state() private _month?: string;
@@ -53,7 +52,7 @@ export class EmOverview extends LitElement {
     cardStyles,
     tableStyles,
     css`
-      :host { display: flex; flex-direction: column; gap: 14px; font-variant-numeric: tabular-nums; }
+      :host { container-type: inline-size; display: flex; flex-direction: column; gap: 14px; font-variant-numeric: tabular-nums; }
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
       .chip { display: flex; align-items: center; gap: 7px; min-height: 34px; box-sizing: border-box; padding: 5px 14px 5px 10px; border: 1px solid var(--em-border); border-radius: 17px; background: var(--em-surface); font-size: 14px; --mdc-icon-size: 18px; }
       .chip ha-icon { color: var(--secondary-text-color); }
@@ -69,9 +68,11 @@ export class EmOverview extends LitElement {
         .chip .strong { font-size: 14px; line-height: 18px; color: var(--primary-text-color); }
       }
       /* Stays below the header, so you can step through time from every card that follows. */
-      .cards:not(.edit) > [data-card="period"] { position: sticky; top: 102px; z-index: 2; border-radius: var(--em-radius); background: var(--primary-background-color); }
+      .cards:not(.edit) > [data-card="period"] { top: 102px; z-index: 2; border-radius: var(--em-radius); background: var(--primary-background-color); }
+      .cards:not(.edit) > [data-card="period"]:is(.l, .full) { position: sticky; } /* beside other cards it would cover them */
+      @container (max-width: 640px) { .cards:not(.edit) > [data-card="period"] { position: sticky; } }
       .bar { padding: 7px 10px; }
-      @media (max-width: 600px) { .bar { padding: 4px 6px; } .legend { gap: 8px 14px; } }
+      @container (max-width: 420px) { .bar { padding: 4px 6px; } .legend { gap: 8px 14px; } }
       .per { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 14px; --mdc-icon-size: 18px; }
       .per b { font-weight: 500; }
       .per ha-icon { margin-right: 5px; }
@@ -83,18 +84,30 @@ export class EmOverview extends LitElement {
       .cell { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; flex: 1 1 100%; }
       .cell.s { flex-basis: min(100%, max(340px, 30%)); }
       .cell.m { flex-basis: min(100%, max(480px, 45%)); }
-      .body { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+      /* A chosen width. The rows hold less on a tablet, and one card on a phone. */
+      .cell.third { flex: 0 0 calc((100% - 28.1px) / 3); }
+      .cell.half { flex: 0 0 calc((100% - 14.1px) / 2); }
+      .cell.two_thirds { flex: 0 0 calc((100% - 28.1px) * 2 / 3 + 14px); }
+      /* A spot left empty: nothing to see, except while arranging. Where the rows hold less, the cards close up. */
+      [data-gap] { min-height: 60px; }
+      .cards.edit [data-gap] { border-style: dashed; background: none; }
+      .cards.edit [data-gap] .body { display: none; }
+      .only-wide { --mdc-icon-size: 18px; }
+      @container (max-width: 920px) { [data-gap], .gaps, .only-wide { display: none !important; } .cell.third { flex-basis: calc((100% - 14.1px) / 2); } .cell.two_thirds { flex-basis: 100%; } }
+      @container (max-width: 640px) { .cell.third, .cell.half { flex-basis: 100%; } .grip em-segmented { display: none; } }
+      .body { container-type: inline-size; flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
       .edit .cell { --ha-card-border-width: 0; border: 1px solid var(--em-border-strong); border-radius: var(--em-radius); background: var(--em-surface); overflow: hidden; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
       .edit .cell.dragged { z-index: 3; cursor: grabbing; border-color: var(--primary-color); box-shadow: var(--em-shadow-pop); }
       .edit .body { flex: none; max-height: 150px; overflow: hidden; pointer-events: none; opacity: 0.6; border-top: 1px solid var(--em-border); -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
       .grip { flex: 1; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 8px; padding: 8px; touch-action: none; }
       .grip > ha-icon { color: var(--secondary-text-color); }
       .grip .name { flex: 1 1 120px; font-weight: 500; }
-      .grip em-segmented { flex: 0 1 auto; }
+      .grip em-segmented { flex: 1 1 100%; }
       .grip .always { font-size: 13px; padding-right: 8px; }
+      .cell.third .always { display: none; } /* else the arrows wrap */
       .hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 8px 8px 16px; border-radius: var(--em-radius); background: var(--em-fill-primary); font-size: 14px; }
       .hint span { flex: 1 1 240px; }
-      @media (max-width: 600px) { .edit .body { display: none; } .grip em-segmented, .grip .always { flex: 1 1 100%; order: 1; } .grip .always { padding: 0 8px 4px 32px; box-sizing: border-box; } }
+      @media (max-width: 600px) { .edit .body { display: none; } .grip .always { flex: 1 1 100%; order: 1; } .grip .always { padding: 0 8px 4px 32px; box-sizing: border-box; } }
       .legend { display: flex; flex-wrap: wrap; gap: 8px 26px; }
       .legend > div { display: grid; grid-template-columns: 11px auto; column-gap: 8px; align-items: center; font-size: 14px; }
       .legend i { width: 11px; height: 11px; border-radius: 3px; }
@@ -112,14 +125,13 @@ export class EmOverview extends LitElement {
       .months .cur i { background: var(--em-grid); }
       .months .cap { align-self: stretch; text-align: center; border-top: 1px solid var(--em-border-strong); padding-top: 4px; }
       td.versus { white-space: nowrap; }
-      .pickers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
       .phase th, .phase td { height: 52px; }
       .phase tbody th { font-size: 18px; padding: 0 8px; }
       .phase thead th, .phase tfoot * { height: auto; }
       .load { display: flex; align-items: center; gap: 12px; }
       .load span { flex: none; min-width: 58px; font-weight: 500; }
       .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 32px 36px; }
-      @media (max-width: 1000px) { .split { grid-template-columns: minmax(0, 1fr); } }
+      @container (max-width: 820px) { .split { grid-template-columns: minmax(0, 1fr); } }
       .left { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
       .devs { min-width: 440px; }
       .devs tbody tr:hover { background: var(--em-fill); }
@@ -143,8 +155,8 @@ export class EmOverview extends LitElement {
   willUpdate(changed: Map<string, unknown>) {
     if (changed.has("editing")) {
       this._endDrag();
-      const { card_order, default_range } = this.config.settings;
-      this.layout = { card_order: cardOrder(card_order), default_range };
+      const { card_order, card_widths, default_range } = this.config.settings;
+      this.layout = { card_order: cardOrder(card_order), card_widths: { ...card_widths }, default_range };
       this._places.clear();
     }
     if (!this._drag) this._dom = cardOrder(this.editing ? this.layout.card_order : this.config.settings.card_order);
@@ -164,17 +176,17 @@ export class EmOverview extends LitElement {
   }
 
   // ---- arranging the cards
-  private _cell = (id: Card) => this._cards?.querySelector<HTMLElement>(`[data-card="${id}"]`) ?? null;
-  private _shown = () => cardOrder(this.layout.card_order).filter((id) => this._cell(id));
+  private _cell = (id: Item) => this._cards?.querySelector<HTMLElement>(`[data-card="${id}"]`) ?? null;
+  private _shown = () => cardOrder(this.layout.card_order).filter((id) => this._cell(id)?.offsetWidth);
 
-  private _step(id: Card, by: 1 | -1) {
+  private _step(id: Item, by: 1 | -1) {
     const shown = this._shown();
     const to = shown[shown.indexOf(id) + by];
     if (to) this.layout = { ...this.layout, card_order: moveCard(cardOrder(this.layout.card_order), id, to) };
   }
 
   /** With a mouse a card can be held anywhere; with a finger by its bar, so the page still scrolls. */
-  private _hold(e: PointerEvent, id: Card) {
+  private _hold(e: PointerEvent, id: Item) {
     const path = e.composedPath() as HTMLElement[];
     const bar = path.some((x) => x.classList?.contains("grip"));
     if (!this.editing || this._drag || e.button || path.some((x) => x.localName === "button") || (e.pointerType !== "mouse" && !bar)) return;
@@ -239,7 +251,7 @@ export class EmOverview extends LitElement {
   /** Let the other cards slide to their new place. */
   private _settle() {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    for (const { id } of CARDS) {
+    for (const id of this._dom) {
       const c = this._cell(id);
       if (!c) continue;
       const was = this._places.get(id);
@@ -262,8 +274,8 @@ export class EmOverview extends LitElement {
     return months.find((m) => m.key === this._month) ?? months[0] ?? null;
   }
   private _name = (key: string, style: "long" | "short" = "long") => monthName(key, this.model!.today.key.slice(0, 4), style);
+  private get _than() { return this._other ? this._name(this._other.key) : ""; }
   private get _choices() { return (this.model?.months ?? []).map((m) => ({ key: m.key, label: this._name(m.key) })); }
-  private _monthSelect() { return html`<em-month-select .months=${this._choices} .value=${this._other?.key ?? ""}></em-month-select>`; }
 
   /** This month against the same days of the chosen month. */
   private _ratio(mine: number | null | undefined, values: Values | undefined): number | null {
@@ -306,7 +318,7 @@ export class EmOverview extends LitElement {
     const phases = this.config.phases.filter((p) => p.power_entity || p.energy_entity);
     return html`<em-carrier .name=${t("electricity")} icon="mdi:lightning-bolt" color="var(--em-grid)" .main=${this._figure(kwh(sum?.house), this._cost(m?.money[r].cost))}
       .compare=${{ day: m?.compare.day.house ?? null, month: null }} .chart=${this._use(r)}
-      .months=${this._choices} .picked=${this._other?.key ?? ""} .range=${r}>
+      .than=${this._than} .range=${r}>
       ${m?.hasSun && sum ? html`<div class="legend" slot="parts">
         ${part("var(--em-grid)", t("use.grid"), sum.import)}${part("var(--em-solar)", t("use.solar"), sum.solarUsed)}${part("var(--em-export)", t("use.export"), sum.export)}</div>` : nothing}
       ${phases.length && sum ? html`<div class="per" slot="parts"><span class="muted">${t("phase.per")}</span>${phases.map((p) => html`<span>${p.name} <b>${kwh(sum.phases[p.id])}</b></span>`)}</div>` : nothing}
@@ -369,7 +381,7 @@ export class EmOverview extends LitElement {
     };
     return html`<em-carrier .name=${t("solar.title")} .icon=${KIND_ICONS.solar} color="var(--em-solar)" .main=${this._figure(kwh(m?.totals[r].solar))}
       .chart=${chart} .compare=${{ day: m?.compare.day.solar ?? null, month: this._ratio(m?.totals.month.solar, this._other?.solar) }}
-      .months=${this._choices} .picked=${this._other?.key ?? ""} .range=${r}></em-carrier>`;
+      .than=${this._than} .range=${r}></em-carrier>`;
   }
 
   private _volume(kind: "gas" | "water") {
@@ -382,7 +394,7 @@ export class EmOverview extends LitElement {
     const r = this.shown.view;
     return html`<em-carrier .name=${t(kind)} .icon=${KIND_ICONS[kind]} color="var(--em-${kind})" .main=${this._figure(show(m?.totals[r][kind]), this._cost(m?.money[r][kind]))}
       .chart=${this._volumeChart(kind, inKwh)} .compare=${{ day: m?.compare.day[kind] ?? null, month: this._ratio(m?.totals.month[kind], this._other?.[kind]) }}
-      .months=${this._choices} .picked=${this._other?.key ?? ""} .range=${this.shown.view}></em-carrier>`;
+      .than=${this._than} .range=${this.shown.view}></em-carrier>`;
   }
 
   private _volumeChart(kind: "gas" | "water", inKwh: boolean): Chart | undefined {
@@ -510,7 +522,7 @@ export class EmOverview extends LitElement {
     const cost = (v: number | null) => (perKwh === null ? nothing : html`<td>${num(v === null ? null : v * perKwh, 2)}</td>`);
     return html`<section class="card pad" aria-label=${t("dev.title")}>
       <div class="head"><h2>${t("dev.title")}</h2>
-        ${r === "month" ? this._monthSelect() : nothing}</div>
+</div>
       <div class="split">
         <div class="left">
           <div class="head"><div><div class="strong" style="font-size:16px">${picked?.name ?? t("dev.all_title")}</div><div class="muted" style="font-size:14px">${t(`sub.${r}`, { when: this._when() })}</div></div>
@@ -545,7 +557,7 @@ export class EmOverview extends LitElement {
     }
     // The capacity tariff of a month in the past goes by the peak of that month.
     const live = this.live && this._past ? { ...this.live, month_peak_w: this.live.months[m.today.key]?.w ?? null } : this.live;
-    return html`<em-costs .config=${this.config} .model=${m} .live=${live} .label=${this._when()} .past=${this._past} .other=${this._other} .months=${this._choices} .range=${this.shown.view}></em-costs>`;
+    return html`<em-costs .config=${this.config} .model=${m} .live=${live} .label=${this._when()} .past=${this._past} .other=${this._other} .range=${this.shown.view}></em-costs>`;
   }
 
   /** The appliances you want to hear about, and what each one is waiting for. */
@@ -562,15 +574,16 @@ export class EmOverview extends LitElement {
     })}</div></section>`;
   }
 
-  private _card(id: Card, l: LiveValues) {
+  private _card(id: Item, l: LiveValues) {
     const electric = this._of("grid").length > 0 || this._of("solar").length > 0 || this.config.devices.length > 0;
+    if (isGap(id)) return "";
     switch (id) {
       case "electricity": return electric ? this._electricity() : nothing;
       case "solar": return this._solar();
       case "gas": case "water": return this._volume(id);
       case "flow": return electric ? html`<em-flow .live=${l} .devices=${this.config.devices} .solar=${this._of("solar").length > 0} .grid=${this._of("grid").length > 0}></em-flow>` : nothing;
       case "live": return electric ? this._liveUse(l) : nothing;
-      case "period": return html`<section class="card bar" aria-label=${t("period.title")}><em-period .period=${this.period} .tz=${this.hass.config.time_zone}></em-period></section>`;
+      case "period": return html`<section class="card bar" aria-label=${t("period.title")}><em-period .months=${this._choices} .picked=${this._other?.key ?? ""} .period=${this.period} .tz=${this.hass.config.time_zone}></em-period></section>`;
       case "tips": return this._tips();
       case "costs": return this._costs();
       case "peak": return this._peak();
@@ -579,7 +592,8 @@ export class EmOverview extends LitElement {
     }
   }
 
-  private _title(id: Card): string {
+  private _title(id: Item): string {
+    if (isGap(id)) return t("edit.gap");
     switch (id) {
       case "electricity": case "gas": case "water": return t(id);
       case "solar": return t("solar.title");
@@ -594,13 +608,23 @@ export class EmOverview extends LitElement {
     }
   }
 
-  private _grip(id: Card, first: boolean, last: boolean) {
+  private _setWidth(id: Item, width: string) {
+    const { [id]: _, ...rest } = this.layout.card_widths;
+    this.layout = { ...this.layout, card_widths: width ? { ...rest, [id]: width } : rest };
+  }
+
+  private _grip(id: Item, first: boolean, last: boolean) {
     const name = this._title(id);
-    const shows = CARDS.find((c) => c.id === id)!.shows;
+    const shows = CARDS.find((c) => c.id === id)?.shows;
+    const gap = isGap(id);
+    const add = t(gap ? "edit.gap_remove" : "edit.gap_add");
     return html`<div class="grip"><ha-icon icon="mdi:drag"></ha-icon><span class="name">${name}</span>
       ${shows ? html`<span class="muted always">${t(shows === "now" ? "edit.now" : "edit.period")}</span>` : nothing}
+      <button class="icon gaps" aria-label="${add}: ${name}" title=${add} @click=${() => (this.layout = gap ? removeGap(this.layout, id) : addGap(this.layout, id))}><ha-icon icon=${gap ? "mdi:close" : "mdi:plus-box-outline"}></ha-icon></button>
       <button class="icon" ?disabled=${first} aria-label="${t("set.up")}: ${name}" title=${t("set.up")} @click=${() => this._step(id, -1)}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
-      <button class="icon" ?disabled=${last} aria-label="${t("set.down")}: ${name}" title=${t("set.down")} @click=${() => this._step(id, 1)}><ha-icon icon="mdi:arrow-down"></ha-icon></button></div>`;
+      <button class="icon" ?disabled=${last} aria-label="${t("set.down")}: ${name}" title=${t("set.down")} @click=${() => this._step(id, 1)}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
+      <em-segmented size="sm" role="group" aria-label="${t("edit.width")}: ${name}" .value=${this.layout.card_widths[id] ?? ""} .options=${[...(gap ? [] : [""]), ...WIDTHS].map((value) => ({ value, label: t(`width.${value || "auto"}` as "width.auto") }))}
+        @value-changed=${(e: CustomEvent) => this._setWidth(id, e.detail.value)}></em-segmented></div>`;
   }
 
   render() {
@@ -608,16 +632,17 @@ export class EmOverview extends LitElement {
     const edit = this.editing;
     const busy = this.period.at !== this.shown.at || this.period.view !== this.shown.view;
     const order = edit ? cardOrder(this.layout.card_order) : this._dom;
-    const cards = this._dom.map((id) => ({ ...CARDS.find((c) => c.id === id)!, content: this._card(id, l) })).filter((c) => c.content !== nothing);
+    const cards = this._dom.map((id) => ({ id, size: CARDS.find((c) => c.id === id)?.size ?? "", content: this._card(id, l) })).filter((c) => c.content !== nothing);
+    const widths = edit ? this.layout.card_widths : this.config.settings.card_widths ?? {};
     const shown = order.filter((id) => cards.some((c) => c.id === id));
     return html`
-      ${edit ? html`<div class="hint"><span>${t("edit.hint")}</span>
+      ${edit ? html`<div class="hint"><span>${t("edit.hint")} <span class="only-wide"><ha-icon icon="mdi:plus-box-outline"></ha-icon> ${t("edit.hint_gap")}</span></span>
           <em-segmented size="sm" aria-label=${t("f.default_range")} .options=${[{ value: "day", label: t("range.day") }, { value: "month", label: t("range.month") }]} .value=${this.layout.default_range}
             @value-changed=${(e: CustomEvent) => (this.layout = { ...this.layout, default_range: e.detail.value })}></em-segmented>
-          <button class="text" @click=${() => (this.layout = { card_order: cardOrder([]), default_range: "day" })}>${t("edit.reset")}</button></div>`
+          <button class="text" @click=${() => (this.layout = { card_order: cardOrder([]), card_widths: {}, default_range: "day" })}>${t("edit.reset")}</button></div>`
         : this._chips(l)}
       <div class="cards ${edit ? "edit" : ""} ${busy ? "busy" : ""}" aria-busy=${busy ? "true" : "false"}>${repeat(cards, (c) => c.id, ({ id, size, content }) => html`
-        <div class="cell ${size} ${this._dragged === id ? "dragged" : ""}" data-card=${id} style=${this._dragged ? `order:${order.indexOf(id)}` : ""} @pointerdown=${(e: PointerEvent) => this._hold(e, id)}>
+        <div class="cell ${widths[id] ?? size} ${this._dragged === id ? "dragged" : ""}" data-card=${id} ?data-gap=${isGap(id)} style=${this._dragged ? `order:${order.indexOf(id)}` : ""} @pointerdown=${(e: PointerEvent) => this._hold(e, id)}>
           ${edit ? this._grip(id, id === shown[0], id === shown[shown.length - 1]) : nothing}
           <div class="body" ?inert=${edit}>${content}</div></div>`)}</div>`;
   }
