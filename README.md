@@ -42,11 +42,13 @@ Zonder HACS: kopieer `custom_components/energymind` naar `config/custom_componen
 - **Dynamisch tarief**: kies een prijssensor in plaats van een vaste prijs.
 - **Statistieken**: een sensor heeft een `state_class` nodig, anders bewaart Home Assistant geen historiek. In de instellingen zie je welke sensoren dat missen.
 
-## Indeling en standaardweergave
+## Vandaag, maand en terug in de tijd
 
-Met het potlood rechtsboven op het overzicht verandert een beheerder de volgorde: versleep de kaders, met de muis of met je vinger aan de titelbalk. Per kader kies je of het opent op *Nu*, *Vandaag* of *Maand*. Het grote cijfer toont dan die periode. De indeling geldt voor alle gebruikers.
+Bovenaan het overzicht kies je *Vandaag* of *Maand*. Met de pijltjes ga je naar vorige dagen of maanden, en via de datum spring je er rechtstreeks naartoe. Die keuze geldt voor alle kaders samen. Alleen *Elektriciteit*, *Energiestroom*, *Verbruik per fase* en *Elektriciteit per apparaat* kan je apart op *Nu* zetten voor het verbruik van dit moment. Ga je terug in de tijd, dan gaan ook die kaders mee. Je kan zo ver terug als Home Assistant statistieken heeft.
 
-Bij *Instellingen → Algemeen* kiest een beheerder of de grafieken openen op *Nu*, *Vandaag* of *Maand*, voor elk kader waarvoor niets anders gekozen is. Iedereen kan daarna zelf wisselen.
+## Indeling
+
+Met het potlood rechtsboven op het overzicht verandert een beheerder de volgorde: versleep de kaders, met de muis of met je vinger aan de titelbalk. Daar kies je ook of het overzicht opent op vandaag of op de maand, en welke kaders over elektriciteit op *Nu* openen. De indeling geldt voor alle gebruikers.
 
 ## Maanden vergelijken
 

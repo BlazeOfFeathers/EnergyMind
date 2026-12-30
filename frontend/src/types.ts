@@ -15,6 +15,8 @@ export interface Hass {
 export type Kind = "grid" | "solar" | "gas" | "water";
 export type Collection = "sources" | "phases" | "devices";
 export type Range = "now" | "day" | "month";
+/** What the period at the top of the overview can be. */
+export type View = "day" | "month";
 
 export interface Source {
   id: string; kind: Kind; name: string; icon: string;
@@ -30,8 +32,8 @@ export interface Device {
   id: string; name: string; icon: string; power_entity: string | null; energy_entity: string | null; parent_id: string | null;
   advice: boolean; advice_power_w: number | null; advice_every_days: number | null;
 }
-export interface Settings { fuse_a: number | null; month_peak_entity: string | null; peak_min_w: number; capacity_price_kw_year: number | null; default_range: Range;
-  card_order: string[]; card_views: Record<string, Range>;
+export interface Settings { fuse_a: number | null; month_peak_entity: string | null; peak_min_w: number; capacity_price_kw_year: number | null; default_range: View;
+  card_order: string[]; card_views: Record<string, Range | "period">;
   surplus_entity: string | null; advice_solar_pct: number | null; advice_price: number | null;
   advice_peak: boolean;
 }

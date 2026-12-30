@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 DOMAIN = "energymind"
-VERSION = "0.8.2"
+VERSION = "0.9.0"
 PLATFORMS = ["sensor"]
 
 STORAGE_KEY = DOMAIN
@@ -66,7 +66,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     DEVICES: DEFAULT_DEVICE,
 }
 
-RANGES = ["now", "day", "month"]
+RANGES = ["day", "month"]
+# A card about electricity shows the present or follows the chosen day or month; "day" and "month" are from 0.6.0.
+CARD_VIEWS = ["now", "period", *RANGES]
 # The cards of the overview, in their usual order.
 CARDS = ["electricity", "flow", "solar", "gas", "water", "tips", "costs", "peak", "phases", "devices"]
 
@@ -75,9 +77,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "month_peak_entity": None,  # e.g. the P1 meter's own monthly peak
     "peak_min_w": 2500,  # a month counts for at least this much in the capacity tariff
     "capacity_price_kw_year": None,  # capacity tariff: price per kW of the monthly peak, per year
-    "default_range": "day",  # what the charts show when the panel opens
+    "default_range": "day",  # what the panel opens on: today or this month
     "card_order": [],  # ids from CARDS; one that is not in it keeps its usual place
-    "card_views": {},  # card id -> what it shows when the panel opens; else default_range
+    "card_views": {},  # card id -> "now" or "period"
     # Suggestions to start an appliance (advice.py)
     "surplus_entity": None,  # None: what the grid meter returns
     "advice_solar_pct": 80,  # the sun has to cover this much of the appliance

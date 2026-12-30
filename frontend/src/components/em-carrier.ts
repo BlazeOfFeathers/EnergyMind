@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { num, split } from "../format";
+import { num } from "../format";
 import type { MonthChoice } from "./em-month-select";
 import "./em-month-select";
 import { t } from "../i18n";
@@ -10,11 +10,15 @@ import type { Range } from "../types";
 import "./em-bars";
 import type { Stack } from "./em-bars";
 import "./shared/em-segmented";
+import type { SegOption } from "./shared/em-segmented";
 
 /** What the bars show. */
 export interface Chart { buckets: Bucket[]; stacks: Stack[]; below?: Stack; ghost?: { name: string; values: Values }; unit: string; decimals?: number; summary?: string; light?: boolean }
 
-/** One energy carrier: the value of the chosen view in large, the other two below it, and bars. Slots: `parts` above and `past` below the bars. */
+/** A value with what it is about, such as "4,80 kWh" and "Vandaag". */
+export interface Figure { label: string; value: [string, string]; cost?: string }
+
+/** One energy carrier: the value of the chosen view in large, others below it, and bars. Slots: `parts` above and `past` below the bars. */
 @customElement("em-carrier")
 export class EmCarrier extends LitElement {
   @property() name = "";
@@ -22,12 +26,10 @@ export class EmCarrier extends LitElement {
   @property() color = "";
   @property() status = "";
   @property({ type: Boolean }) active = false;
-  @property({ attribute: false }) now: [string, string] = ["–", ""];
-  @property() nowLabel = "";
-  @property() day = "";
-  @property() month = "";
-  @property() dayCost = "";
-  @property() monthCost = "";
+  @property({ attribute: false }) main: Figure = { label: "", value: ["–", ""] };
+  @property({ attribute: false }) others: Figure[] = [];
+  /** The views to choose from on the card itself. */
+  @property({ attribute: false }) options: SegOption[] = [];
   @property() average = "";
   @property({ attribute: false }) chart?: Chart;
   @property({ attribute: false }) compare: { day: number | null; month: number | null } = { day: null, month: null };
@@ -77,15 +79,9 @@ export class EmCarrier extends LitElement {
     return `${pct > 0 ? "▲" : "▼"} ${t(pct > 0 ? "cmp.more" : "cmp.less", { pct: `${num(Math.abs(pct))}%`, what })}`;
   }
 
-  private _figure(r: Range): { label: string; value: [string, string]; cost: string } {
-    if (r === "now") return { label: this.nowLabel || t("range.now"), value: this.now, cost: "" };
-    return r === "day" ? { label: t("today"), value: split(this.day), cost: this.dayCost } : { label: t("this_month"), value: split(this.month), cost: this.monthCost };
-  }
-
   render() {
     const note = this._note();
-    const main = this._figure(this.range);
-    const others = (["now", "day", "month"] as Range[]).filter((r) => r !== this.range).map((r) => this._figure(r));
+    const { main, others } = this;
     const c = this.chart;
     const month = this.range === "month" && this.months.length > 0;
     return html`<section class="card pad" aria-label=${this.name}>
@@ -94,10 +90,10 @@ export class EmCarrier extends LitElement {
           ${this.status ? html`<div class="status ${this.active ? "on" : ""}">${this.status}</div>` : nothing}</div>
         <div class="main"><div class="now"><b>${main.value[0]}</b><span>${main.value[1]}</span></div><div class="label">${main.label}${main.cost ? html` · <span class="cost">${main.cost}</span>` : nothing}</div></div>
       </div>
-      <div class="row">
+      ${others.length || this.options.length ? html`<div class="row">
         <div class="side">${others.map((x) => html`<div><div class="label">${x.label}</div><b>${x.value.join(" ").trim()}</b>${x.cost ? html`<div class="cost">${x.cost}</div>` : nothing}</div>`)}</div>
-        <em-segmented .options=${rangeOptions()} .value=${this.range}></em-segmented>
-      </div>
+        ${this.options.length ? html`<em-segmented .options=${this.options} .value=${this.range === "now" ? "now" : "period"}></em-segmented>` : nothing}
+      </div>` : nothing}
       <slot name="parts"></slot>
       ${note || month ? html`<div class="compare">${note ? html`<span class="note">${note}</span>` : nothing}
         ${month ? html`<em-month-select .months=${this.months} .value=${this.picked}></em-month-select>` : nothing}</div>` : nothing}
@@ -106,5 +102,3 @@ export class EmCarrier extends LitElement {
     </section>`;
   }
 }
-
-export const rangeOptions = () => (["now", "day", "month"] as Range[]).map((r) => ({ value: r, label: t(`range.${r}`) }));

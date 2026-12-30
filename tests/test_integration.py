@@ -116,13 +116,13 @@ async def test_peaks_and_settings(hass: HomeAssistant, hass_ws_client, entry) ->
     assert "unknown" not in result["settings"]
     assert result["settings"]["default_range"] == "day"
     assert result["settings"]["capacity_price_kw_year"] is None
-    for value, stored in (("month", "month"), ("year", "day")):
+    for value, stored in (("month", "month"), ("year", "day"), ("now", "day")):
         result = (await call(client, type="energymind/settings/save", settings={"default_range": value}))["result"]
         assert result["settings"]["default_range"] == stored
-    layout = {"card_order": ["flow", "gas", "flow", "nope"], "card_views": {"gas": "month", "flow": "year", "nope": "day"}}
+    layout = {"card_order": ["flow", "gas", "flow", "nope"], "card_views": {"flow": "now", "electricity": "period", "gas": "year", "nope": "now"}}
     result = (await call(client, type="energymind/settings/save", settings=layout))["result"]
     assert result["settings"]["card_order"] == ["flow", "gas"]
-    assert result["settings"]["card_views"] == {"gas": "month"}
+    assert result["settings"]["card_views"] == {"flow": "now", "electricity": "period"}
     result = (await call(client, type="energymind/settings/save", settings={"card_order": None, "card_views": 1}))["result"]
     assert (result["settings"]["card_order"], result["settings"]["card_views"]) == ([], {})
 

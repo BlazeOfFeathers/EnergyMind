@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardOrder, CARDS, cardView, moveCard } from "./layout";
+import { cardOrder, CARDS, moveCard, opensLive } from "./layout";
 
 const usual = CARDS.map((c) => c.id);
 
@@ -20,11 +20,11 @@ describe("the cards of the overview", () => {
     expect(moveCard(["gas", "water", "flow", "peak"], "gas", "flow")).toEqual(["water", "flow", "gas", "peak"]);
     expect(moveCard(["gas", "water", "flow", "peak"], "peak", "water")).toEqual(["gas", "peak", "water", "flow"]);
   });
-  it("open on their own view, else on the default one", () => {
-    expect(cardView("gas", { card_views: { gas: "month" }, default_range: "day" })).toBe("month");
-    expect(cardView("water", { card_views: { gas: "month" }, default_range: "now" })).toBe("now");
-    expect(cardView("costs", { card_views: {}, default_range: "now" })).toBe("day");
-    expect(cardView("flow", { card_views: {}, default_range: "month" })).toBe("now");
-    expect(cardView("flow", { card_views: { flow: "month" }, default_range: "day" })).toBe("month");
+  it("open on the present only where that makes sense", () => {
+    expect(opensLive("electricity", { card_views: {} })).toBe(false);
+    expect(opensLive("electricity", { card_views: { electricity: "now" } })).toBe(true);
+    expect(opensLive("flow", { card_views: {} })).toBe(true);
+    expect(opensLive("flow", { card_views: { flow: "month" } })).toBe(false); // saved by 0.6.0
+    expect(opensLive("gas", { card_views: { gas: "now" } })).toBe(false); // saved by 0.6.0
   });
 });

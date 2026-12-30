@@ -7,7 +7,6 @@ import { fromEnergyPrefs, parentLinks, powerSibling, shortName, type Found } fro
 import { priceScale, stateNumber } from "../model";
 import { cardStyles, tokens } from "../styles/tokens";
 import type { Collection, Config, Device, Hass, Kind, Live, Phase, Source } from "../types";
-import { rangeOptions } from "./em-carrier";
 import { DEVICE_ICONS, deviceIcon, guessIcon, KIND_ICONS } from "./icons";
 import "./shared/em-dialog";
 import "./shared/em-form";
@@ -313,7 +312,7 @@ export class EmSettings extends LitElement {
     return html`<section class="card pad">
         <h2>${t("set.general")}</h2>
         <em-form .hass=${this.hass} .data=${{ ...s, _min: s.peak_min_w / 1000 }} .fields=${[
-          { key: "default_range", kind: "select", label: t("f.default_range"), helper: t("f.default_range.help"), options: rangeOptions() },
+          { key: "default_range", kind: "select", label: t("f.default_range"), helper: t("f.default_range.help"), options: [{ value: "day", label: t("range.day") }, { value: "month", label: t("range.month") }] },
           { key: "fuse_a", kind: "number", label: t("f.fuse_a"), unit: "A" },
           { key: "month_peak_entity", kind: "entity", label: t("f.month_peak_entity"), helper: t("f.month_peak_entity.help"), units: POWER },
           { key: "_min", kind: "number", label: t("f.peak_min_w"), helper: t("f.peak_min_w.help"), unit: "kW", step: 0.1 },

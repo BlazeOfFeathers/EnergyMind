@@ -3,8 +3,9 @@ import { customElement, property, query, state } from "lit/decorators.js";
 import { getConfig, getStatistics, saveSettings, subscribeLive, type Stats } from "./api";
 import { setLocale } from "./format";
 import { setLanguage, t } from "./i18n";
-import { buildModel, fetchStarts, historySpan, priceScale, statisticIds, stateNumber, type Model } from "./model";
+import { buildModel, fetchStarts, historySpan, priceScale, statisticIds, stateNumber, type Model, type RawStats } from "./model";
 import { locale } from "./format";
+import { endOf, type Period } from "./period";
 import { cardStyles, tokens } from "./styles/tokens";
 import type { Config, Hass, Live } from "./types";
 import "./components/em-overview";
@@ -15,6 +16,7 @@ import type { EmSettings } from "./components/em-settings";
 
 type Tab = "overview" | "notifications" | "settings";
 const REFRESH = 60_000;
+interface Earlier { model: Model | null; empty: boolean }
 
 @customElement("energymind-panel")
 export class EnergyMindPanel extends LitElement {
@@ -37,6 +39,11 @@ export class EnergyMindPanel extends LitElement {
   private _saveTimer?: number;
   private _load = 0;
   private _wantHistory = false;
+  /** The day or month that was chosen, and the one on the screen: the same once it has been read. */
+  @state() private _period: Period = { view: "day", at: null };
+  @state() private _shown: Period & Earlier = { view: "day", at: null, model: null, empty: false };
+  private _opened = false;
+  private _read = new Map<string, Earlier>(); // days and months in the past no longer change
   private _history?: { key: string; stats: Promise<Stats> };
 
   static styles = [
@@ -106,6 +113,9 @@ export class EnergyMindPanel extends LitElement {
     this._error = "";
     this._config = config;
     this._live = config.live;
+    this._read.clear();
+    if (this._opened) this._go(this._period);
+    else this._open();
     this._refresh();
   }
 
@@ -124,11 +134,61 @@ export class EnergyMindPanel extends LitElement {
     return this._history.stats;
   }
 
-  private _monthView = () => {
-    if (this._wantHistory) return;
-    this._wantHistory = true;
-    this._refresh();
-  };
+  /** What the panel opens on. */
+  private _open() {
+    this._opened = true;
+    this._go({ view: this._config!.settings.default_range === "month" ? "month" : "day", at: null });
+  }
+
+  /** Show another day or month. What is on the screen stays there until the new one has been read. */
+  private async _go(period: Period) {
+    this._period = period;
+    if (period.view === "month" && !this._wantHistory) {
+      this._wantHistory = true;
+      if (this._model) this._refresh();
+    }
+    if (period.at === null) {
+      this._shown = { ...period, model: null, empty: false };
+      return;
+    }
+    try {
+      const read = await this._readPast(period.view, period.at);
+      if (this._period === period) this._shown = { ...period, ...read };
+    } catch (err: any) {
+      if (this._period !== period) return;
+      this._statsError = err?.message ?? String(err);
+      this._period = { view: this._shown.view, at: this._shown.at };
+    }
+  }
+
+  /** A day or month in the past, worked out as if it were its last moment. */
+  private async _readPast(view: Period["view"], start: number): Promise<Earlier> {
+    const c = this._config!;
+    const key = `${view} ${start}`;
+    const known = this._read.get(key);
+    if (known) return known;
+    const ids = statisticIds(c);
+    const tz = this.hass.config.time_zone;
+    const end = endOf(view, start, tz);
+    const now = end - 1;
+    const from = fetchStarts(now, tz);
+    const daily = view === "month" ? historySpan(now, tz).from : from.daily; // a year back, to compare with
+    const [hours, days] = await Promise.all([
+      getStatistics(this.hass, ids, new Date(from.hourly), "hour", new Date(end)),
+      getStatistics(this.hass, ids, new Date(daily), "day", new Date(end)),
+    ]);
+    const prices = new Set(c.sources.flatMap((s) => [s.price_entity, s.export_price_entity]));
+    const empty = !ids.some((id) => !prices.has(id) && (view === "day" ? hours : days)[id]?.some((x) => x.start >= start));
+    const read = { model: this._build(c, { fine: {}, hourly: hours, daily: days }, now), empty };
+    if (this._config === c) this._read.set(key, read);
+    return read;
+  }
+
+  private _build(c: Config, raw: RawStats, now: number): Model {
+    const tz = this.hass.config.time_zone;
+    const month = new Date(now).toLocaleDateString(locale(), { month: "long", timeZone: tz });
+    return buildModel(c, raw, now, tz, month, (id) => stateNumber(this.hass.states, id), (id) => priceScale(this.hass.states[id]?.attributes.unit_of_measurement));
+  }
 
   /** Read the statistics again and work out the numbers. Only the newest request counts. */
   private async _refresh() {
@@ -148,9 +208,7 @@ export class EnergyMindPanel extends LitElement {
       ]);
       if (turn !== this._load) return;
       const daily = Object.fromEntries(ids.map((id) => [id, [...(earlier[id] ?? []), ...(recent[id] ?? [])]]));
-      const month = new Date(now).toLocaleDateString(locale(), { month: "long", timeZone: tz });
-      this._model = buildModel(c, { fine, hourly, daily }, now, tz, month, (id) => stateNumber(this.hass.states, id),
-        (id) => priceScale(this.hass.states[id]?.attributes.unit_of_measurement));
+      this._model = this._build(c, { fine, hourly, daily }, now);
       this._noStats = ids.filter((id) => !fine[id] && !hourly[id] && !recent[id]);
       this._statsError = "";
     } catch (err: any) {
@@ -169,6 +227,7 @@ export class EnergyMindPanel extends LitElement {
     try {
       this._setConfig(await saveSettings(this.hass, this._overview!.layout));
       this._editing = false;
+      this._open();
       this._flash("saved");
     } catch (err: any) {
       this._error = err?.message ?? String(err);
@@ -207,13 +266,15 @@ export class EnergyMindPanel extends LitElement {
       <main>
         ${c && c.version !== __PANEL_VERSION__ ? html`<div class="note"><span>${t("panel.stale")}</span><button class="text" @click=${() => location.reload()}>${t("panel.reload")}</button></div>` : nothing}
         ${this._error || this._statsError ? html`<div class="note" role="alert"><span>${this._error || t("panel.no_stats", { error: this._statsError })}</span></div>` : nothing}
+        ${this._tab === "overview" && this._shown.at !== null && this._shown.empty ? html`<div class="note" role="status"><span>${t(this._shown.view === "day" ? "period.empty_day" : "period.empty_month")}</span></div>` : nothing}
         ${!c ? nothing
           : this._tab === "settings" && admin ? html`<em-settings .hass=${this.hass} .config=${c} .live=${this._live} .noStats=${this._noStats}
               @saving=${() => this._flash("saving")} @failed=${() => this._flash("error")} @saved=${(e: CustomEvent) => { this._flash("saved"); this._setConfig(e.detail); }}></em-settings>`
           : this._tab === "notifications" ? html`<em-notifications .hass=${this.hass} .config=${c}
               @saving=${() => this._flash("saving")} @failed=${() => this._flash("error")} @saved=${() => this._flash("saved")}></em-notifications>`
           : nothingLinked ? this._empty()
-          : html`<em-overview .hass=${this.hass} .config=${c} .live=${this._live} .model=${this._model} .editing=${this._editing} @month-view=${this._monthView}></em-overview>`}
+          : html`<em-overview .hass=${this.hass} .config=${c} .live=${this._live} .present=${this._model} .model=${this._shown.at === null ? this._model : this._shown.model}
+              .shown=${this._shown} .period=${this._period} .editing=${this._editing} @period=${(e: CustomEvent<Period>) => this._go(e.detail)}></em-overview>`}
       </main>`;
   }
 }

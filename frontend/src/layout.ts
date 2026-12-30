@@ -1,23 +1,23 @@
-/** Which cards the overview has, in what order, and what each one shows when it opens. */
-import type { Range, Settings } from "./types";
+/** Which cards the overview has, in what order, and which ones open on the present. */
+import type { Settings } from "./types";
 
 export type Card = "electricity" | "solar" | "gas" | "water" | "flow" | "tips" | "costs" | "peak" | "phases" | "devices";
-export type Layout = Pick<Settings, "card_order" | "card_views">;
+export type Layout = Pick<Settings, "card_order" | "card_views" | "default_range">;
 
-/** In the usual order. Small ones fit three in a row, medium ones two, large ones fill the row. */
-export const CARDS: { id: Card; size: "s" | "m" | "l"; views: Range[] }[] = [
-  { id: "electricity", size: "m", views: ["now", "day", "month"] },
-  { id: "flow", size: "m", views: ["now", "day", "month"] },
-  { id: "solar", size: "s", views: ["now", "day", "month"] },
-  { id: "gas", size: "s", views: ["now", "day", "month"] },
-  { id: "water", size: "s", views: ["now", "day", "month"] },
-  { id: "tips", size: "l", views: [] },
-  { id: "costs", size: "l", views: ["day", "month"] },
-  { id: "peak", size: "m", views: [] },
-  { id: "phases", size: "m", views: ["now", "day", "month"] },
-  { id: "devices", size: "l", views: ["now", "day", "month"] },
+/** In the usual order. Small ones fit three in a row, medium ones two, large ones fill the row. `live`: can show the present too. */
+export const CARDS: { id: Card; size: "s" | "m" | "l"; live?: true }[] = [
+  { id: "electricity", size: "m", live: true },
+  { id: "flow", size: "m", live: true },
+  { id: "solar", size: "s" },
+  { id: "gas", size: "s" },
+  { id: "water", size: "s" },
+  { id: "tips", size: "l" },
+  { id: "costs", size: "l" },
+  { id: "peak", size: "m" },
+  { id: "phases", size: "m", live: true },
+  { id: "devices", size: "l", live: true },
 ];
-/** These are about the present moment, unless the card itself is set to something else. */
+/** These open on the present, unless the card itself is set to follow the period. */
 const LIVE: Card[] = ["flow", "phases"];
 const usual = CARDS.map((c) => c.id);
 
@@ -37,11 +37,9 @@ export function moveCard(order: Card[], id: Card, to: Card): Card[] {
   return [...rest.slice(0, at), id, ...rest.slice(at)];
 }
 
-/** What a card shows when the panel opens. */
-export function cardView(id: Card, settings: Pick<Settings, "card_views" | "default_range">): Range {
-  const views = CARDS.find((c) => c.id === id)!.views;
+/** Whether a card opens on the present instead of on the chosen day or month. */
+export function opensLive(id: Card, settings: Pick<Settings, "card_views">): boolean {
+  if (!CARDS.find((c) => c.id === id)!.live) return false; // also when it was set to "now" before 0.9.0
   const own = settings.card_views?.[id];
-  if (own && views.includes(own)) return own;
-  if (LIVE.includes(id)) return "now";
-  return views.includes(settings.default_range) ? settings.default_range : (views[0] ?? "now");
+  return own ? own === "now" : LIVE.includes(id);
 }

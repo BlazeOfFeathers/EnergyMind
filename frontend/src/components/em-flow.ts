@@ -5,7 +5,8 @@ import { t } from "../i18n";
 import type { LiveValues } from "../model";
 import { cardStyles, tokens } from "../styles/tokens";
 import type { Device, Range } from "../types";
-import { rangeOptions } from "./em-carrier";
+import "./shared/em-segmented";
+import type { SegOption } from "./shared/em-segmented";
 import { deviceIcon } from "./icons";
 
 const GAP = 72;
@@ -16,6 +17,7 @@ export class EmFlow extends LitElement {
   /** In watts for "now", else in kWh. */
   @property({ attribute: false }) live!: LiveValues;
   @property() range: Range = "now";
+  @property({ attribute: false }) options: SegOption[] = [];
   @property({ attribute: false }) devices: Device[] = [];
   @property({ type: Boolean }) solar = false;
   @property({ type: Boolean }) grid = false;
@@ -93,7 +95,7 @@ export class EmFlow extends LitElement {
     const sunEnd = sun1 + 84;
     const summary = `${t("flow.grid")} ${show(l.import)}, ${t("flow.solar")} ${show(l.solar)}, ${t("flow.home")} ${show(l.house)}`;
     return html`<section class="card pad" aria-label=${t("flow.title")}>
-      <div class="head"><h2>${t("flow.title")}</h2><em-segmented .options=${rangeOptions()} .value=${this.range}></em-segmented></div>
+      <div class="head"><h2>${t("flow.title")}</h2><em-segmented .options=${this.options} .value=${this.range === "now" ? "now" : "period"}></em-segmented></div>
       <div class="scroll"><div class="area" style="width:${width}px;height:${height}px">
         <svg width=${width} height=${height} role="img" aria-label=${summary}>
           ${this.grid ? this._wire(`M${gridEdge} ${mid + 4}L${home0} ${mid + 4}`, l.import ?? 0, "var(--em-grid)") : nothing}
